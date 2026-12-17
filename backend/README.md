@@ -14,7 +14,7 @@ python -m pip install -r requirements.txt
 $env:DJANGO_DEBUG="1"
 python manage.py migrate
 python manage.py import_legacy_catalog --dry-run
-python manage.py import_legacy_catalog
+python manage.py initialize_catalog
 python manage.py setup_catalog_editors
 python manage.py createsuperuser
 python manage.py runserver
@@ -67,3 +67,15 @@ DJANGO_DEBUG=1 python manage.py test catalog
 ```
 
 La CI valida SQLite/PostgreSQL y el frontend tanto con el catálogo estático como con la API. Los tests no envían mensajes externos ni realizan pagos.
+
+### Despliegue en Render
+
+Servicio web Python, raíz del repositorio (no seleccionar solo `backend/`, pues las plantillas e imágenes originales están en el directorio padre).
+
+- Build: `pip install -r backend/requirements.txt && python backend/manage.py collectstatic --noinput`
+- Start: `bash backend/start.sh`
+- Health check: `/healthz/`
+
+El script aplica migraciones y registra la carga inicial en PostgreSQL; los sucesivos despliegues no restauran productos borrados, ni alteran fotos o precios. No usar el comando de importación manual para las actualizaciones habituales. Render informa el hostname mediante `RENDER_EXTERNAL_HOSTNAME`; para dominios propios, configurar también los hosts y orígenes de confianza.
+
+Para el primer acceso, configurar en **Environment** de Render `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL` (opcional) y `DJANGO_SUPERUSER_PASSWORD` con una contraseña fuerte elegida por el dueño. Guardar y desplegar, entrar en `/admin/` y eliminar estas tres variables después de verificar el acceso. La inicialización no cambia contraseñas existentes. No compartir la contraseña por chat ni guardarla en el repositorio.

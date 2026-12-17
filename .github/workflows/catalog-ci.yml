@@ -46,7 +46,7 @@ jobs:
           CATALOG_TEST_URL: "http://127.0.0.1:8000"
         run: |
           python backend/manage.py migrate
-          python backend/manage.py import_legacy_catalog
+          python backend/manage.py initialize_catalog
           python backend/manage.py runserver 127.0.0.1:8000 --noreload > /tmp/laberinto-server.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
