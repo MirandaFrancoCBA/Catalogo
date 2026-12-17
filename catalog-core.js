@@ -1,0 +1,126 @@
+"use strict";
+
+/* Business rules shared by the browser and the automated tests. */
+(function (root, factory) {
+  const core = factory();
+  if (typeof module === "object" && module.exports) module.exports = core;
+  else root.CatalogCore = core;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  const PAYMENT_METHODS = Object.freeze(["A coordinar", "Efectivo", "Transferencia bancaria"]);
+  const MAX_QUANTITY = 999;
+
+  function normalize(value) {
+    return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  }
+
+  function price(value) {
+    return Number.isFinite(value) && value >= 0;
+  }
+
+  function options(product) {
+    return (product.variantes || []).flatMap(variant => {
+      const entries = [];
+      for (const [field, finish] of [["crudo", "Crudo"], ["pintado", "Pintado"]]) {
+        if (price(variant[field])) entries.push({
+          key: `size:${variant.tamano}:${field}`, label: `${variant.tamano} cm · ${finish}`,
+          legacyLabels: [`${variant.tamano}cm (${finish})`, ...(field === "crudo" ? [String(variant.tamano)] : [])],
+          finish, price: variant[field]
+        });
+      }
+      if (price(variant.precio)) entries.push({
+        key: `name:${normalize(variant.nombre || "Única")}`, label: variant.nombre || "Única",
+        legacyLabels: [variant.nombre || "Única"], finish: variant.nombre || "", price: variant.precio
+      });
+      return entries;
+    });
+  }
+
+  function formatPrice(value) {
+    return new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(value);
+  }
+
+  function subtotal(cart) {
+    return cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  }
+
+  function findOption(products, id, key, legacyLabel) {
+    const product = products.find(p => p.id === id);
+    if (!product) return null;
+    const available = options(product);
+    const choice = available.find(o => (key && o.key === key) || (!key && o.legacyLabels.includes(String(legacyLabel))));
+    return choice ? { product, choice } : null;
+  }
+
+  function add(cart, products, id, key, quantity = 1) {
+    const match = findOption(products, id, key);
+    if (!match || !Number.isSafeInteger(quantity) || quantity < 1) return cart;
+    const { product, choice } = match;
+    const existing = cart.find(item => item.id === id && item.key === choice.key);
+    const totalQuantity = Math.min(MAX_QUANTITY, (existing?.quantity || 0) + quantity);
+    const item = { id, key: choice.key, name: product.nombre, variant: choice.label, price: choice.price, quantity: totalQuantity };
+    return existing ? cart.map(row => row === existing ? item : row) : [...cart, item];
+  }
+
+  function restoreCart(raw, products) {
+    if (!Array.isArray(raw)) return [];
+    return raw.reduce((cart, item) => {
+      if (!item || typeof item !== "object") return cart;
+      const match = findOption(products, item.id, item.key, item.variante);
+      const quantity = item.quantity ?? item.cantidad;
+      return match ? add(cart, products, match.product.id, match.choice.key, quantity) : cart;
+    }, []);
+  }
+
+  function changeQuantity(cart, id, key, delta) {
+    return cart.map(item => item.id === id && item.key === key
+      ? { ...item, quantity: Math.min(MAX_QUANTITY, item.quantity + delta) }
+      : item).filter(item => item.quantity > 0);
+  }
+
+  function filterProducts(products, filters = {}) {
+    const min = filters.min === "" || filters.min == null ? 0 : Number(filters.min);
+    const max = filters.max === "" || filters.max == null ? Infinity : Number(filters.max);
+    const query = normalize(filters.query);
+    const eligible = p => options(p).filter(o =>
+      (!filters.finish || normalize(o.finish) === normalize(filters.finish)) &&
+      o.price >= min && o.price <= max);
+    const filtered = products.filter(p =>
+      (!query || normalize([p.nombre, p.descripcion, p.categoria, p.tipo].join(" ")).includes(query)) &&
+      (!filters.category || p.categoria === filters.category) &&
+      (!filters.type || p.tipo === filters.type) && eligible(p).length
+    );
+    const firstPrice = p => Math.min(...eligible(p).map(o => o.price));
+    switch (filters.sort) {
+      case "precio-asc": return filtered.sort((a, b) => firstPrice(a) - firstPrice(b));
+      case "precio-desc": return filtered.sort((a, b) => firstPrice(b) - firstPrice(a));
+      case "nombre-asc": return filtered.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+      case "nombre-desc": return filtered.sort((a, b) => b.nombre.localeCompare(a.nombre, "es"));
+      default: return filtered;
+    }
+  }
+
+  function quoteMessage(cart, { name = "", note = "", payment = "A coordinar" } = {}) {
+    if (!cart.length) throw new Error("El carrito está vacío");
+    if (!PAYMENT_METHODS.includes(payment)) throw new Error("Medio de pago inválido");
+    const items = cart.map(item =>
+      `• ${item.name} — ${item.variant} x${item.quantity} — ${formatPrice(item.price * item.quantity)}`).join("\n");
+    return [
+      "¡Hola, El Laberinto! Quisiera consultar por este pedido:",
+      name.trim() ? `Nombre: ${name.trim()}` : "",
+      "",
+      items,
+      "",
+      `Total estimado: ${formatPrice(subtotal(cart))}`,
+      "Entrega: retiro en el local (Bialet Massé)",
+      `Pago: ${payment === "A coordinar" ? "A coordinar (efectivo o transferencia)" : payment}`,
+      note.trim() ? `Aclaraciones: ${note.trim()}` : "",
+      "¿Podrían confirmar disponibilidad y precio final?"
+    ].filter(line => line !== "").join("\n");
+  }
+
+  function quoteUrl(cart, details) {
+    return `https://wa.me/5493541527600?text=${encodeURIComponent(quoteMessage(cart, details))}`;
+  }
+
+  return { PAYMENT_METHODS, options, formatPrice, subtotal, add, restoreCart, changeQuantity, filterProducts, quoteMessage, quoteUrl };
+});

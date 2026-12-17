@@ -23,60 +23,42 @@
     <!-- ===================== -->
     <!-- CARRITO -->
     <!-- ===================== -->
-    <div id="carrito-lateral" class="carrito">
-      <h3>🛒 Tu compra</h3>
-
-      <div id="carrito-items"></div>
-
-      <div class="envio-selector">
-        <select id="provincia">
-          <option value="">Seleccionar provincia</option>
-        </select>
-
-        <select id="ciudad">
-          <option value="">Seleccionar ciudad</option>
-        </select>
-
-        <button onclick="calcularEnvioUI()">Calcular envío</button>
-        <p id="envio-texto"></p>
+    <aside id="carrito-lateral" class="carrito" aria-label="Tu consulta" aria-hidden="true" inert>
+      <div class="cart-heading">
+        <h3>Tu consulta</h3>
+        <button id="btn-carrito-cerrar" type="button" aria-label="Cerrar consulta">×</button>
       </div>
-
+      <div id="carrito-items" aria-live="polite"></div>
       <hr />
+      <h4>Total estimado: <span id="total"></span></h4>
+      <p>Confirmaremos el precio y la disponibilidad por WhatsApp. Retiro en el local; no realizamos envíos.</p>
+      <form id="quote-form" class="checkout-form">
+        <label for="nombre">Nombre (opcional)</label>
+        <input type="text" id="nombre" autocomplete="name" maxlength="100" />
+        <label for="metodo-pago">Forma de pago</label>
+        <select id="metodo-pago">
+          <option value="A coordinar">A coordinar</option>
+          <option value="Efectivo">Efectivo</option>
+          <option value="Transferencia bancaria">Transferencia bancaria</option>
+        </select>
+        <label for="nota">Aclaraciones (opcional)</label>
+        <textarea id="nota" maxlength="500" placeholder="Color, detalles, etc."></textarea>
+        <button type="submit" id="btn-cotizar" class="btn-pagar" disabled>
+          Consultar por WhatsApp
+        </button>
+      </form>
+    </aside>
 
-      <p>Subtotal: <span id="subtotal"></span></p>
-      <p>Envío: <span id="envio"></span></p>
-      <h4>Total: <span id="total"></span></h4>
-
-      <!-- ===================== -->
-      <!-- FORMULARIO -->
-      <!-- ===================== -->
-      <div class="checkout-form">
-        <h4>Datos para cotización</h4>
-
-        <input type="text" id="nombre" placeholder="Nombre completo" required />
-        <input type="text" id="telefono" placeholder="Teléfono" required />
-        <input type="text" id="direccion" placeholder="Dirección de entrega" />
-        <input type="text" id="cp" placeholder="Código postal" />
-
-        <textarea
-          id="nota"
-          placeholder="Aclaraciones (color, detalles, etc.)"
-        ></textarea>
-      </div>
-
-      <button onclick="pagar()" class="btn-pagar">
-        Cotizar Pedido por WhatsApp
-      </button>
-    </div>
-
-    <button id="btn-carrito-toggle">🛒</button>
+    <button id="btn-carrito-toggle" type="button" aria-controls="carrito-lateral" aria-expanded="false">
+      🛒 Consulta (<span id="cart-count">0</span>)
+    </button>
 
     <!-- ===================== -->
     <!-- HEADER -->
     <!-- ===================== -->
     <header>
-      <h1>Catálogo de Productos 2026</h1>
-      <p>Bienvenido a El Laberinto 🌿</p>
+      <h1>El Laberinto · Catálogo artesanal</h1>
+      <p>Macetas, fuentes y decoración · Bialet Massé</p>
 
       <div class="theme-toggle">
         <button id="btn-tema" aria-label="Cambiar tema">
@@ -84,10 +66,7 @@
         </button>
       </div>
 
-      <div class="lang-toggle">
-        <button onclick="cambiarIdioma('es')">ES</button>
-        <button onclick="cambiarIdioma('en')">EN</button>
-      </div>
+      <p class="purchase-info">Retiro en el local · Efectivo o transferencia · Consultá disponibilidad</p>
     </header>
 
     <!-- ===================== -->
@@ -120,20 +99,22 @@
         </label>
 
         <label>
-          Estado:
+          Terminación:
           <select id="filtro-estado">
-            <option value="">Todos</option>
+            <option value="">Todas</option>
+            <option value="Crudo">Crudo</option>
+            <option value="Pintado">Pintado</option>
           </select>
         </label>
 
         <label>
           Precio mín:
-          <input type="number" id="filtro-min" placeholder="0" />
+          <input type="number" id="filtro-min" min="0" placeholder="0" />
         </label>
 
         <label>
           Precio máx:
-          <input type="number" id="filtro-max" placeholder="99999" />
+          <input type="number" id="filtro-max" min="0" placeholder="99999" />
         </label>
 
         <label>
@@ -146,17 +127,19 @@
             <option value="nombre-desc">Z → A</option>
           </select>
         </label>
+        <button type="button" id="btn-limpiar-filtros">Limpiar filtros</button>
       </section>
 
-      <section id="catalogo" class="grid"></section>
+      <p id="catalog-status" role="status">Cargando catálogo…</p>
+      <section id="catalogo" class="grid" aria-label="Productos"></section>
     </main>
 
     <!-- ===================== -->
     <!-- MODAL -->
     <!-- ===================== -->
-    <div id="modal" class="modal hidden">
+    <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-nombre">
       <div class="modal-content">
-        <span class="modal-close">&times;</span>
+        <button type="button" id="modal-close" class="modal-close" aria-label="Cerrar producto">&times;</button>
     
         <div class="modal-body">
     
@@ -165,9 +148,9 @@
             
             <!-- Imagen principal -->
             <div class="modal-main-img">
-              <button id="prev-img" class="modal-nav">‹</button>
+              <button type="button" id="prev-img" class="modal-nav" aria-label="Foto anterior">‹</button>
               <img id="modal-img" src="" alt="">
-              <button id="next-img" class="modal-nav">›</button>
+              <button type="button" id="next-img" class="modal-nav" aria-label="Foto siguiente">›</button>
             </div>
     
             <!-- Thumbnails -->
@@ -206,6 +189,7 @@
           <h4>Ubicación</h4>
 
           <iframe
+            title="Ubicación de El Laberinto"
             src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d13633.921825187379!2d-64.463904!3d-31.3181018!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x942d64c3c0f4af43%3A0xbf0e37d2a5a5dfe2!2sEl%20Laberinto%20Macetas!5e0!3m2!1ses-419!2sar!4v1777220302618!5m2!1ses-419!2sar"
             width="100%"
             height="180"
@@ -258,7 +242,8 @@
     <!-- ===================== -->
     <!-- TOAST -->
     <!-- ===================== -->
-    <div id="toast" class="toast"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="catalog-core.js"></script>
 
     <!-- ===================== -->
     <!-- JS -->
