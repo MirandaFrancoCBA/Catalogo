@@ -165,3 +165,10 @@ class SitePhoto(models.Model):
 
     def __str__(self):
         return self.get_slot_display()
+
+
+class CatalogInitialization(models.Model):
+    """Durable, internal marker for one-time initialization tasks."""
+
+    key = models.CharField(max_length=64, primary_key=True)
+    completed_at = models.DateTimeField(auto_now_add=True)
