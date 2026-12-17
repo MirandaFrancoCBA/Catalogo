@@ -137,3 +137,16 @@ test("landing has dedicated catalog, wholesale and local pickup navigation", () 
   assert.equal(structured.address.addressLocality, "Bialet Massé");
   assert.doesNotMatch(html, /cdn\.jsdelivr\.net/);
 });
+
+test("database catalog options preserve keys, labels, prices and legacy cart compatibility", () => {
+  const fromDatabase = {
+    id: 1, nombre: "Ollita", categoria: "macetas", tipo: "ollita", descripcion: "Artesanal",
+    material: "Arcilla", colecciones: [{ nombre: "Jardín pintado" }],
+    opciones: [{ key: "size:15:crudo", label: "15 cm · Crudo", finish: "Crudo", size_cm: 15, price: 4500, wholesale_price: 4000 }]
+  };
+  const cart = core.restoreCart([{id:1,variante:"15cm (Crudo)",cantidad:2,precio:1}], [fromDatabase]);
+  assert.equal(core.subtotal(cart), 9000);
+  assert.equal(core.options(fromDatabase)[0].wholesale_price,4000);
+  assert.deepEqual(core.filterProducts([fromDatabase],{query:"jardin pintado"}),[fromDatabase]);
+  assert.deepEqual(core.filterProducts([fromDatabase],{query:"arcilla"}),[fromDatabase]);
+});

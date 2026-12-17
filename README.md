@@ -44,8 +44,9 @@ La CI también ejecuta una prueba del flujo en Chromium con Playwright, en tama�
 - `img/`: fotografías de productos.
 - `tests/`: pruebas automatizadas de regresión.
 - `docs/roadmap.md`: requisitos y plan de evolución.
+- `backend/`: aplicación Django, catálogo en base de datos, API y panel administrativo. Ver [guía del backend](backend/README.md).
 
-Los datos y fotografías existentes son el punto de partida. Revisar precios, medidas y disponibilidad antes de publicitar productos nuevos. La evolución hacia un panel de administración permitirá actualizarlos sin editar JSON.
+Los datos y fotografías existentes son el punto de partida. Revisar precios, medidas y disponibilidad antes de publicitar productos nuevos. La aplicación Django permite actualizarlos sin editar JSON. GitHub Pages sigue sirviendo el catálogo original hasta la puesta en producción del backend.
 
 ## Licencia
 
