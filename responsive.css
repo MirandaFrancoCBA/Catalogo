@@ -1,86 +1,84 @@
-/* ==========================
-   Responsive ajustes móviles
-   ========================== */
-
-/* Teléfonos (pantallas <= 768px) */
-@media (max-width: 768px) {
-    /* Barra búsqueda y filtros en columna */
-    .controls {
-      flex-direction: column;
-      gap: 12px;
-      align-items: stretch;
-    }
-  
-    /* Inputs más grandes para tocar con el dedo */
-    .controls input,
-    .controls select,
-    .controls button {
-      font-size: 18px;
-      padding: 12px;
-      width: 100%;
-      box-sizing: border-box;
-    }
-  
-    /* Cards de productos: ocupan todo el ancho */
-    .producto {
-      width: 100%;
-      max-width: none;
-    }
-  
-    /* Grilla más sencilla en móvil */
-    .grid {
-      grid-template-columns: 1fr;
-    }
-  
-    /* Modal fullscreen */
-    .modal-content {
-      width: 100%;
-      height: 100%;
-      border-radius: 0;
-      max-width: none;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 20px;
-    }
-  
-    .modal-imagenes img {
-      max-height: 60vh;
-      width: auto;
-      margin: 0 auto;
-    }
-  
-    /* Botón cerrar más grande */
-    .modal-cerrar {
-      font-size: 32px;
-      top: 15px;
-      right: 20px;
-    }
-  
-    /* Flechas del modal más cómodas */
-    .nav-btn {
-      font-size: 40px;
-      padding: 10px;
-    }
-  }
-  
-  /* ==========================
-     Tablets (769px – 1024px)
-     ========================== */
-  @media (min-width: 769px) and (max-width: 1024px) {
-    .grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  
-    .controls input,
-    .controls select,
-    .controls button {
-      font-size: 16px;
-      padding: 10px;
-    }
-  
-    .modal-content {
-      max-width: 90%;
-      height: auto;
-    }
-  }
+@media (max-width: 1024px) {
+  .container, .nav-shell { width: calc(100% - 48px); }
+  .nav-shell, .main-nav, .nav-actions { gap: 17px; }
+  .hero { gap: 32px; }
+  .hero h1 { font-size: clamp(2.7rem, 6vw, 4.5rem); }
+  .grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .filter-secondary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .filter-reset { justify-self: start; }
+  .wholesale-content, .visit-section { gap: 32px; }
+  .footer-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 720px) {
+  .container, .nav-shell { width: calc(100% - 32px); }
+  .announcement { font-size: .59rem; letter-spacing: .08em; }
+  .nav-shell { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; min-height: 0; padding-block: 14px 10px; }
+  .brand-name { font-size: 1.75rem; }
+  .brand-caption { font-size: .52rem; letter-spacing: .09em; }
+  .nav-actions { grid-row: 1; grid-column: 2; gap: 6px; }
+  .cart-toggle { padding: 6px; font-size: .75rem; gap: 4px; }
+  .cart-count { width: 21px; min-width: 21px; height: 21px; font-size: .68rem; }
+  .theme-button { font-size: .7rem; padding: 5px 2px; }
+  .main-nav { grid-column: 1 / -1; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 9px; gap: 12px; }
+  .main-nav a { font-size: .84rem; }
+  .hero { grid-template-columns: 1fr; gap: 20px; padding-block: 30px 42px; }
+  .hero-content { padding: 5px 0; }
+  .hero h1 { font-size: clamp(2.8rem, 10vw, 4rem); }
+  .eyebrow { font-size: .65rem; margin-bottom: 12px; }
+  .hero-description { font-size: .98rem; margin-block: 19px 24px; }
+  .hero-image { aspect-ratio: 1.3; border-radius: 120px 120px 4px 4px; }
+  .hero-location { margin-top: 22px; padding-top: 12px; font-size: .72rem; }
+  .hero-actions, .visit-actions { gap: 10px 15px; }
+  .button { min-height: 45px; padding: 11px 13px; font-size: .83rem; gap: 7px; }
+  .button-text { padding-inline: 0; }
+  .section-heading { align-items: start; flex-direction: column; gap: 9px; margin-bottom: 18px; }
+  .section-heading h2, .visit-section h2, .wholesale-section h2 { font-size: clamp(2rem, 8vw, 2.65rem); }
+  .section-heading p { font-size: .9rem; }
+  .category-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .category-card > span { font-size: .83rem; padding: 10px; }
+  .category-section { padding-block: 0 36px; }
+  .catalog-section { padding-block: 25px 40px; }
+  .filter-panel { padding: 13px; }
+  .filter-primary { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .filter-primary .search-field { grid-column: 1 / -1; }
+  .filter-secondary { gap: 10px; }
+  input,select,textarea { font-size: 16px; padding: 9px; }
+  .catalog-meta { font-size: .72rem; margin-block: 13px; }
+  .grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .card-body { padding: 11px; }
+  .card-body h3 { font-size: 1.15rem; }
+  .card-meta { font-size: .72rem; }
+  .card-price { font-size: .9rem; }
+  .btn-agregar { font-size: .74rem; min-height: 42px; padding: 7px; }
+  .wholesale-section { padding-block: 42px; }
+  .wholesale-content, .visit-section { grid-template-columns: 1fr; gap: 24px; }
+  .wholesale-images img { aspect-ratio: 1; }
+  .visit-section { padding-block: 48px; }
+  .visit-details { padding-inline: 18px; }
+  .site-footer { padding-block: 30px 15px; }
+  .footer-grid { gap: 24px 15px; }
+  .footer-grid > div:first-child { grid-column: 1 / -1; }
+  .footer-grid > div > a:not(.brand) { font-size: .82rem; }
+  .footer-bottom { margin-top: 22px; align-items: center; }
+  .modal { padding: 9px; }
+  .modal-content { padding: 14px; max-height: 94vh; }
+  .modal-body { grid-template-columns: 1fr; gap: 15px; }
+  .modal-main-img { aspect-ratio: 1.3; }
+  .modal-info { padding-top: 0; }
+  .modal-info h2 { font-size: 1.8rem; }
+  #modal-precio { max-height: 38vh; }
+  .modal-close { top: 6px; right: 6px; }
+  .carrito { padding: 18px; }
+}
+@media (max-width: 365px) {
+  .container, .nav-shell { width: calc(100% - 24px); }
+  .brand-name { font-size: 1.6rem; }
+  .theme-button { font-size: .64rem; }
+  .card-body { padding: 9px; }
+  .card-body h3 { font-size: 1.05rem; }
+}
+@media (max-width: 720px) {
+  .theme-button { font-size: 0; width: 32px; min-height: 36px; padding: 0; }
+  .theme-button::before { content: "☾"; font-size: 1.4rem; line-height: 1; }
+  body.dark .theme-button::before { content: "☀"; }
+}

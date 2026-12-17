@@ -1,276 +1,267 @@
 <!DOCTYPE html>
-<html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="description"
-      content="Artesanías en arcilla, yeso y cemento. Macetas, fuentes y decoración para hogar y jardín."
-    />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>El Laberinto | Macetas y decoración artesanal en Bialet Massé</title>
+  <meta name="description" content="Macetas, floreros, fuentes y figuras artesanales en Bialet Massé, Córdoba. Descubrí los modelos, medidas y precios y consultá por compras minoristas y mayoristas con retiro en el local.">
+  <meta name="theme-color" content="#f8f3e9">
+  <link rel="canonical" href="https://mirandafrancocba.github.io/Catalogo/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="El Laberinto | Macetas y decoración artesanal">
+  <meta property="og:description" content="Hecho en Bialet Massé, Córdoba. Explorá el catálogo y consultá por compras directas de fábrica.">
+  <meta property="og:url" content="https://mirandafrancocba.github.io/Catalogo/">
+  <meta property="og:image" content="https://mirandafrancocba.github.io/Catalogo/img/IMG_6113-scaled.jpg">
+  <meta property="og:locale" content="es_AR">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="responsive.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "El Laberinto",
+    "description": "Macetas, floreros, fuentes y figuras artesanales. Venta minorista y mayorista con retiro en el local.",
+    "url": "https://mirandafrancocba.github.io/Catalogo/",
+    "image": "https://mirandafrancocba.github.io/Catalogo/img/IMG_6113-scaled.jpg",
+    "telephone": "+54 9 3541 527600",
+    "email": "laberintobialet@gmail.com",
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "Bialet Massé",
+      "addressRegion": "Córdoba",
+      "addressCountry": "AR"
+    },
+    "hasMap": "https://maps.app.goo.gl/BGNhnpkbM5bbHUBv5",
+    "paymentAccepted": "Efectivo, Transferencia bancaria",
+    "sameAs": [
+      "https://www.instagram.com/laberintobialet/",
+      "https://www.facebook.com/alfareriaellaberinto"
+    ]
+  }
+  </script>
+  <script src="catalog-core.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
 
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-
-    <title>Catálogo | El Laberinto</title>
-
-    <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="responsive.css" />
-  </head>
-
-  <body>
-    <!-- ===================== -->
-    <!-- CARRITO -->
-    <!-- ===================== -->
-    <aside id="carrito-lateral" class="carrito" aria-label="Tu consulta" aria-hidden="true" inert>
-      <div class="cart-heading">
-        <h3>Tu consulta</h3>
-        <button id="btn-carrito-cerrar" type="button" aria-label="Cerrar consulta">×</button>
-      </div>
-      <div id="carrito-items" aria-live="polite"></div>
-      <hr />
-      <h4>Total estimado: <span id="total"></span></h4>
-      <p>Confirmaremos el precio y la disponibilidad por WhatsApp. Retiro en el local; no realizamos envíos.</p>
-      <form id="quote-form" class="checkout-form">
-        <label for="nombre">Nombre (opcional)</label>
-        <input type="text" id="nombre" autocomplete="name" maxlength="100" />
-        <label for="metodo-pago">Forma de pago</label>
-        <select id="metodo-pago">
-          <option value="A coordinar">A coordinar</option>
-          <option value="Efectivo">Efectivo</option>
-          <option value="Transferencia bancaria">Transferencia bancaria</option>
-        </select>
-        <label for="nota">Aclaraciones (opcional)</label>
-        <textarea id="nota" maxlength="500" placeholder="Color, detalles, etc."></textarea>
-        <button type="submit" id="btn-cotizar" class="btn-pagar" disabled>
-          Consultar por WhatsApp
-        </button>
-      </form>
-    </aside>
-
-    <button id="btn-carrito-toggle" type="button" aria-controls="carrito-lateral" aria-expanded="false">
-      🛒 Consulta (<span id="cart-count">0</span>)
-    </button>
-
-    <!-- ===================== -->
-    <!-- HEADER -->
-    <!-- ===================== -->
-    <header>
-      <h1>El Laberinto · Catálogo artesanal</h1>
-      <p>Macetas, fuentes y decoración · Bialet Massé</p>
-
-      <div class="theme-toggle">
-        <button id="btn-tema" aria-label="Cambiar tema">
-          🌙 Modo oscuro
+<body>
+  <a href="#catalogo-seccion" class="skip-link">Ir al catálogo</a>
+  <header class="site-header" id="inicio">
+    <div class="announcement">Fabricación propia <span aria-hidden="true">·</span> Bialet Massé, Córdoba</div>
+    <div class="nav-shell">
+      <a class="brand" href="#inicio" aria-label="El Laberinto, inicio">
+        <span class="brand-name">El Laberinto<span>.</span></span>
+        <span class="brand-caption">ALFARERÍA &amp; DECORACIÓN</span>
+      </a>
+      <nav aria-label="Navegación principal" class="main-nav">
+        <a href="#catalogo-seccion">Catálogo</a>
+        <a href="#mayoristas">Mayoristas</a>
+        <a href="#visitanos">Visitanos</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="btn-tema" class="theme-button" type="button" aria-label="Cambiar tema">Modo oscuro</button>
+        <button id="btn-carrito-toggle" class="cart-toggle" type="button" aria-controls="carrito-lateral" aria-expanded="false">
+          <span>Mi consulta</span><span id="cart-count" class="cart-count">0</span>
         </button>
       </div>
+    </div>
+  </header>
 
-      <p class="purchase-info">Retiro en el local · Efectivo o transferencia · Consultá disponibilidad</p>
-    </header>
+  <main id="main-content">
+    <section class="hero container" aria-labelledby="hero-title">
+      <div class="hero-content">
+        <p class="eyebrow">HECHO EN LAS SIERRAS DE CÓRDOBA</p>
+        <h1 id="hero-title">Macetas y decoración <em>directo de fábrica.</em></h1>
+        <p class="hero-description">Piezas artesanales para darle vida a tu casa, jardín o negocio. Elegí entre nuestros modelos y terminaciones, consultá precios y coordiná tu visita.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#catalogo-seccion">Explorar catálogo <span aria-hidden="true">→</span></a>
+          <a class="button button-text" href="#mayoristas">Compras mayoristas <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="hero-location">Retiro en Bialet Massé · Efectivo o transferencia</div>
+      </div>
+      <figure class="hero-image">
+        <img src="img/IMG_6113-scaled.jpg" alt="Macetas de terracota de distintos tamaños, una junto a otra" width="1920" height="2560" fetchpriority="high">
+      </figure>
+    </section>
 
-    <!-- ===================== -->
-    <!-- MAIN -->
-    <!-- ===================== -->
-    <main>
-      <section class="toolbar">
-        <input
-          type="search"
-          id="buscador"
-          placeholder="Buscar productos..."
-          aria-label="Buscar productos"
-          autocomplete="off"
-        />
-      </section>
+    <section class="category-section container" aria-labelledby="categories-title">
+      <div class="section-heading">
+        <h2 id="categories-title">Encontrá tu próxima pieza</h2>
+        <a href="#catalogo-seccion" class="text-link" data-category="">Ver todo el catálogo <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="category-grid">
+        <a class="category-card" href="#catalogo-seccion" data-category="macetas">
+          <img src="img/ceramica/pintada2.jpeg" alt="Maceta artesanal con pintura floral" loading="lazy" width="1080" height="1305">
+          <span>Macetas <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="category-card" href="#catalogo-seccion" data-category="floreros">
+          <img src="img/ceramica/florero.jpeg" alt="Florero de barro" loading="lazy" width="872" height="1599">
+          <span>Floreros <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="category-card" href="#catalogo-seccion" data-category="fuentes">
+          <img src="img/ceramica/fuenteplato.jpeg" alt="Fuente de agua decorativa artesanal" loading="lazy" width="772" height="1280">
+          <span>Fuentes <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="category-card" href="#catalogo-seccion" data-category="figuras_yeso">
+          <img src="img/yeso/solpintado.jpeg" alt="Figura decorativa de sol pintada" loading="lazy" width="1052" height="1280">
+          <span>Figuras de yeso <span aria-hidden="true">↗</span></span>
+        </a>
+      </div>
+    </section>
 
-      <section class="filtros">
-        <label>
-          Categoría:
-          <select id="filtro-categoria">
-            <option value="">Todas</option>
-          </select>
-        </label>
-
-        <label>
-          Tipo:
-          <select id="filtro-tipo">
-            <option value="">Todos</option>
-          </select>
-        </label>
-
-        <label>
-          Terminación:
-          <select id="filtro-estado">
-            <option value="">Todas</option>
-            <option value="Crudo">Crudo</option>
-            <option value="Pintado">Pintado</option>
-          </select>
-        </label>
-
-        <label>
-          Precio mín:
-          <input type="number" id="filtro-min" min="0" placeholder="0" />
-        </label>
-
-        <label>
-          Precio máx:
-          <input type="number" id="filtro-max" min="0" placeholder="99999" />
-        </label>
-
-        <label>
-          Ordenar:
-          <select id="filtro-orden">
-            <option value="">Por defecto</option>
-            <option value="precio-asc">Precio ↑</option>
-            <option value="precio-desc">Precio ↓</option>
-            <option value="nombre-asc">A → Z</option>
-            <option value="nombre-desc">Z → A</option>
-          </select>
-        </label>
-        <button type="button" id="btn-limpiar-filtros">Limpiar filtros</button>
-      </section>
-
-      <p id="catalog-status" role="status">Cargando catálogo…</p>
+    <section id="catalogo-seccion" class="catalog-section container" aria-labelledby="catalog-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="catalog-title">Nuestro catálogo</h2>
+          <p>Elegí una pieza para ver sus medidas, terminaciones y precios.</p>
+        </div>
+      </div>
+      <div class="filter-panel">
+        <div class="filter-primary">
+          <label class="search-field" for="buscador">Buscar producto
+            <input type="search" id="buscador" placeholder="Ej. maceta cónica" autocomplete="off">
+          </label>
+          <label for="filtro-categoria">Categoría
+            <select id="filtro-categoria">
+              <option value="">Todas</option>
+            </select>
+          </label>
+          <label for="filtro-orden">Ordenar
+            <select id="filtro-orden">
+              <option value="">Recomendados</option>
+              <option value="precio-asc">Menor precio</option>
+              <option value="precio-desc">Mayor precio</option>
+              <option value="nombre-asc">Nombre A–Z</option>
+              <option value="nombre-desc">Nombre Z–A</option>
+            </select>
+          </label>
+        </div>
+        <details id="advanced-filters" class="advanced-filters">
+          <summary>Más filtros</summary>
+          <div class="filter-secondary">
+            <label for="filtro-tipo">Modelo
+              <select id="filtro-tipo"><option value="">Todos</option></select>
+            </label>
+            <label for="filtro-estado">Terminación
+              <select id="filtro-estado">
+                <option value="">Todas</option>
+                <option value="Crudo">Crudo</option>
+                <option value="Pintado">Pintado</option>
+              </select>
+            </label>
+            <label for="filtro-min">Precio mínimo
+              <input type="number" id="filtro-min" min="0" placeholder="$ 0">
+            </label>
+            <label for="filtro-max">Precio máximo
+              <input type="number" id="filtro-max" min="0" placeholder="Sin límite">
+            </label>
+            <button type="button" id="btn-limpiar-filtros" class="filter-reset">Limpiar filtros</button>
+          </div>
+        </details>
+      </div>
+      <div class="catalog-meta">
+        <p id="catalog-status" role="status">Cargando catálogo…</p>
+        <p>Precios en ARS · Disponibilidad a confirmar</p>
+      </div>
       <section id="catalogo" class="grid" aria-label="Productos"></section>
-    </main>
+      <noscript><p>Activá JavaScript para explorar el catálogo. También podés <a href="https://wa.me/5493541527600">consultar directamente por WhatsApp</a>.</p></noscript>
+    </section>
 
-    <!-- ===================== -->
-    <!-- MODAL -->
-    <!-- ===================== -->
-    <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-nombre">
-      <div class="modal-content">
-        <button type="button" id="modal-close" class="modal-close" aria-label="Cerrar producto">&times;</button>
-    
-        <div class="modal-body">
-    
-          <!-- GALERÍA -->
-          <div class="modal-gallery">
-            
-            <!-- Imagen principal -->
-            <div class="modal-main-img">
-              <button type="button" id="prev-img" class="modal-nav" aria-label="Foto anterior">‹</button>
-              <img id="modal-img" src="" alt="">
-              <button type="button" id="next-img" class="modal-nav" aria-label="Foto siguiente">›</button>
-            </div>
-    
-            <!-- Thumbnails -->
-            <div id="modal-thumbs" class="modal-thumbs"></div>
-    
+    <section id="mayoristas" class="wholesale-section" aria-labelledby="wholesale-title">
+      <div class="container wholesale-content">
+        <div class="wholesale-copy">
+          <p class="eyebrow">VENTAS POR MAYOR</p>
+          <h2 id="wholesale-title">Una variedad de piezas para tu negocio.</h2>
+          <p>Si tenés un vivero, una tienda de decoración o revendés productos, consultanos por modelos, disponibilidad y condiciones mayoristas. Comprá directo de fábrica y coordiná el retiro.</p>
+          <a class="button button-primary" href="https://wa.me/5493541527600?text=Hola%20El%20Laberinto%2C%20quisiera%20consultar%20por%20precios%20y%20condiciones%20mayoristas." target="_blank" rel="noopener noreferrer">Consultar precios mayoristas <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="wholesale-images" aria-label="Ejemplos de productos pintados">
+          <img src="img/ceramica/pintada1.jpeg" alt="Maceta amarilla pintada con flores" loading="lazy" width="1080" height="1488">
+          <img src="img/ceramica/pintada5.jpeg" alt="Maceta azul con flor naranja" loading="lazy" width="1080" height="1409">
+        </div>
+      </div>
+    </section>
+
+    <section id="visitanos" class="visit-section container" aria-labelledby="visit-title">
+      <div class="visit-copy">
+        <p class="eyebrow">NUESTRO LOCAL</p>
+        <h2 id="visit-title">¿Venís a las sierras? Pasá a visitarnos.</h2>
+        <p>Estamos en Bialet Massé, Córdoba. Podés elegir los productos desde el catálogo, confirmar disponibilidad y retirarlos personalmente en el local.</p>
+        <div class="visit-actions">
+          <a class="button button-primary" href="https://maps.app.goo.gl/BGNhnpkbM5bbHUBv5" target="_blank" rel="noopener noreferrer">Cómo llegar <span aria-hidden="true">↗</span></a>
+          <a class="button button-text" href="https://wa.me/5493541527600" target="_blank" rel="noopener noreferrer">Consultar horarios</a>
+        </div>
+      </div>
+      <div class="visit-details">
+        <dl>
+          <div><dt>Ubicación</dt><dd>Bialet Massé, Córdoba, Argentina</dd></div>
+          <div><dt>Entrega</dt><dd>Retiro en el local. No realizamos envíos.</dd></div>
+          <div><dt>Formas de pago</dt><dd>Efectivo y transferencia bancaria.</dd></div>
+          <div><dt>Contacto</dt><dd><a href="tel:+5493541527600">3541 527600</a> · <a href="tel:+5493804682803">3804 682803</a></dd></div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <a class="brand footer-brand" href="#inicio"><span class="brand-name">El Laberinto<span>.</span></span><span class="brand-caption">ALFARERÍA &amp; DECORACIÓN</span></a>
+        <p>Macetas y decoración artesanal para el hogar y el jardín, desde Bialet Massé.</p>
+      </div>
+      <div><h2>Explorar</h2><a href="#catalogo-seccion">Catálogo</a><a href="#mayoristas">Mayoristas</a><a href="#visitanos">Visitanos</a></div>
+      <div><h2>Contacto</h2><a href="https://wa.me/5493541527600" target="_blank" rel="noopener noreferrer">WhatsApp</a><a href="mailto:laberintobialet@gmail.com">laberintobialet@gmail.com</a><a href="https://maps.app.goo.gl/BGNhnpkbM5bbHUBv5" target="_blank" rel="noopener noreferrer">Google Maps</a></div>
+      <div><h2>Redes</h2><a href="https://www.instagram.com/laberintobialet/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.facebook.com/alfareriaellaberinto" target="_blank" rel="noopener noreferrer">Facebook</a></div>
+    </div>
+    <div class="container footer-bottom"><span>El Laberinto · Bialet Massé, Córdoba</span><button type="button" id="btn-subir" class="back-top">Volver arriba ↑</button></div>
+  </footer>
+
+  <div id="cart-backdrop" class="cart-backdrop" hidden></div>
+  <aside id="carrito-lateral" class="carrito" role="dialog" aria-modal="true" aria-label="Mi consulta" aria-hidden="true" inert>
+    <div class="cart-heading">
+      <h2>Mi consulta</h2>
+      <button id="btn-carrito-cerrar" class="icon-button" type="button" aria-label="Cerrar consulta">×</button>
+    </div>
+    <div id="carrito-items" aria-live="polite"></div>
+    <div class="cart-total"><p>Total estimado</p><strong id="total"></strong></div>
+    <p class="cart-note">Confirmaremos el precio y la disponibilidad por WhatsApp. Retiro en el local; no realizamos envíos.</p>
+    <form id="quote-form" class="checkout-form">
+      <label for="nombre">Nombre (opcional)</label>
+      <input type="text" id="nombre" autocomplete="name" maxlength="100">
+      <label for="metodo-pago">Forma de pago</label>
+      <select id="metodo-pago">
+        <option value="A coordinar">A coordinar</option>
+        <option value="Efectivo">Efectivo</option>
+        <option value="Transferencia bancaria">Transferencia bancaria</option>
+      </select>
+      <label for="nota">Aclaraciones (opcional)</label>
+      <textarea id="nota" maxlength="500" placeholder="Color, detalles, etc."></textarea>
+      <button type="submit" id="btn-cotizar" class="button button-primary btn-pagar" disabled>Consultar por WhatsApp</button>
+    </form>
+  </aside>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-nombre">
+    <div class="modal-content">
+      <button type="button" id="modal-close" class="icon-button modal-close" aria-label="Cerrar producto">×</button>
+      <div class="modal-body">
+        <div class="modal-gallery">
+          <div class="modal-main-img">
+            <button type="button" id="prev-img" class="modal-nav" aria-label="Foto anterior">‹</button>
+            <img id="modal-img" alt="">
+            <button type="button" id="next-img" class="modal-nav" aria-label="Foto siguiente">›</button>
           </div>
-    
-          <!-- INFO -->
-          <div class="modal-info">
-            <h3 id="modal-nombre"></h3>
-            <p id="modal-descripcion"></p>
-            <div id="modal-precio"></div>
-          </div>
-    
+          <div id="modal-thumbs" class="modal-thumbs"></div>
+        </div>
+        <div class="modal-info">
+          <h2 id="modal-nombre"></h2>
+          <p id="modal-descripcion"></p>
+          <h3>Elegí una opción</h3>
+          <div id="modal-precio"></div>
+          <p class="cart-note">Precios estimados. Confirmá disponibilidad antes de realizar el retiro.</p>
+          <button type="button" class="button button-primary modal-consult" id="modal-ir-carrito">Ver mi consulta</button>
         </div>
       </div>
     </div>
-
-    <!-- ===================== -->
-    <!-- FOOTER -->
-    <!-- ===================== -->
-    <footer>
-      <div class="footer-container">
-        <div>
-          <h4>El Laberinto</h4>
-          <p>Artesanías en arcilla, yeso y cemento.</p>
-        </div>
-
-        <div>
-          <h4>Contacto</h4>
-          <p>📱 3804 682803 / 3541527600</p>
-          <p>📧 laberintobialet@gmail.com</p>
-        </div>
-
-        <div>
-          <h4>Ubicación</h4>
-
-          <iframe
-            title="Ubicación de El Laberinto"
-            src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d13633.921825187379!2d-64.463904!3d-31.3181018!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x942d64c3c0f4af43%3A0xbf0e37d2a5a5dfe2!2sEl%20Laberinto%20Macetas!5e0!3m2!1ses-419!2sar!4v1777220302618!5m2!1ses-419!2sar"
-            width="100%"
-            height="180"
-            style="border:0;border-radius:10px"
-            loading="lazy"
-          ></iframe>
-
-          <p>
-            📍
-            <a
-              href="https://maps.app.goo.gl/BGNhnpkbM5bbHUBv5"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Ver en Google Maps
-            </a>
-          </p>
-        </div>
-
-        <div>
-          <h4>Redes</h4>
-
-          <p>
-            📸
-            <a
-              href="https://www.instagram.com/laberintobialet/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Instagram
-            </a>
-          </p>
-
-          <p>
-            📘
-            <a
-              href="https://www.facebook.com/alfareriaellaberinto"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Facebook
-            </a>
-          </p>
-        </div>
-      </div>
-
-      <p class="footer-copy">© 2026 El Laberinto</p>
-    </footer>
-
-    <!-- ===================== -->
-    <!-- TOAST -->
-    <!-- ===================== -->
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    <script src="catalog-core.js"></script>
-
-    <!-- ===================== -->
-    <!-- JS -->
-    <!-- ===================== -->
-    <script src="script.js"></script>
-
-    <!-- ===================== -->
-    <!-- WHATSAPP FLOAT -->
-    <!-- ===================== -->
-    <a
-      href="https://wa.me/5493541527600"
-      class="whatsapp-float"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="WhatsApp"
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 32 32"
-        width="40"
-        height="40"
-        fill="white"
-      >
-        <path
-          d="M16 .5C7.44.5.5 7.44.5 16c0 2.73.7 5.39 2.04 7.73L.55 31.5l7.96-2.07C10.9 30.81 13.42 31.5 16 31.5c8.56 0 15.5-6.94 15.5-15.5S24.56.5 16 .5zm0 28c-2.28 0-4.5-.6-6.46-1.72l-.46-.27-4.73 1.23 1.27-4.6-.3-.47A12.46 12.46 0 013.5 16c0-6.89 5.61-12.5 12.5-12.5S28.5 9.11 28.5 16 22.89 28.5 16 28.5z"
-        />
-      </svg>
-    </a>
-  </body>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
 </html>

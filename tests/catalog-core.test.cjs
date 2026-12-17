@@ -116,3 +116,24 @@ test("every required element read from the script exists once in HTML", () => {
   const ids = [...new Set([...js.matchAll(/byId\("([^"]+)"\)/g)].map(m => m[1]))];
   for (const id of ids) assert.equal(html.split(`id="${id}"`).length - 1, 1, id);
 });
+
+test("filtered cards and sorting use the prices of matching variants", () => {
+  const filters = { finish: "Pintado", min: "9000", max: "15000" };
+  const matches = core.matchingOptions(maceta, filters);
+  assert.deepEqual(matches.map(o => o.price), [10000, 15000]);
+  assert.equal(core.matchingOptions(maceta, { finish: "Crudo" })[0].price, 3200);
+  const africanFigure = products.find(p => p.id === 32);
+  assert.equal(core.matchingOptions(africanFigure, { finish: "Pintado" }).length, 4);
+});
+
+test("landing has dedicated catalog, wholesale and local pickup navigation", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  for (const anchor of ["catalogo-seccion", "mayoristas", "visitanos"]) {
+    assert.match(html, new RegExp(`href="#${anchor}"`));
+    assert.match(html, new RegExp(`id="${anchor}"`));
+  }
+  const structured = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(structured["@type"], "LocalBusiness");
+  assert.equal(structured.address.addressLocality, "Bialet Massé");
+  assert.doesNotMatch(html, /cdn\.jsdelivr\.net/);
+});

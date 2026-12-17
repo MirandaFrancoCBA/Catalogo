@@ -1,0 +1,80 @@
+"use strict";
+const { chromium } = require("playwright");
+const { createServer } = require("node:http");
+const { readFile } = require("node:fs/promises");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+
+const root = path.resolve(__dirname, "..");
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
+const server = createServer(async (req, res) => {
+  try {
+    const pathname = new URL(req.url, "http://localhost").pathname;
+    const filename = path.resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
+    if (!filename.startsWith(root + path.sep)) throw new Error("Invalid path");
+    res.setHeader("Content-Type", types[path.extname(filename)] || "application/octet-stream");
+    res.end(await readFile(filename));
+  } catch {
+    res.statusCode = 404;
+    res.end("Not found");
+  }
+});
+
+async function run() {
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true });
+    for (const viewport of [{width:1280,height:900},{width:390,height:844},{width:320,height:740}]) {
+      const page = await browser.newPage({viewport});
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.route("**/*", route => route.request().url().startsWith(base) ? route.continue() : route.abort());
+      // Never submit a real WhatsApp message from a test.
+      await page.addInitScript(() => { window.__quoteUrl = null; window.open = url => { window.__quoteUrl = url; return null; }; });
+      await page.goto(base + "/");
+      await page.waitForSelector("#catalogo article");
+      assert.equal(await page.locator("#catalogo article").count(), 12);
+      assert.equal(await page.locator(".hero-image img").evaluate(img => img.complete && img.naturalWidth > 0), true);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "horizontal overflow");
+      await page.locator('[data-category="fuentes"]').click();
+      assert.equal(await page.locator("#catalogo article").count(), 3);
+      await page.locator('[data-category=""]').click();
+      assert.equal(await page.locator("#catalogo article").count(), 12);
+      await page.locator("#buscador").fill("conica");
+      assert.equal(await page.locator("#catalogo article").count(), 1);
+      await page.getByRole("button", {name:"Ver medidas y precios"}).click();
+      assert.equal(await page.locator("#main-content").evaluate(el=>el.inert), true);
+      assert.equal(await page.locator("#modal-close").evaluate(el => document.activeElement === el), true);
+      await page.keyboard.press("Shift+Tab");
+      assert.equal(await page.locator("#modal-ir-carrito").evaluate(el => document.activeElement === el), true);
+      await page.getByRole("button", {name:"Agregar 15 cm · Pintado",exact:true}).click();
+      await page.getByRole("button", {name:"Agregar 15 cm · Crudo",exact:true}).click();
+      await page.locator("#modal-ir-carrito").click();
+      assert.equal(await page.locator("#carrito-items .carrito-item").count(), 2);
+      await page.locator("#nombre").fill("Prueba automatizada");
+      await page.locator("#metodo-pago").selectOption("Transferencia bancaria");
+      await page.locator("#nota").fill("Validación local");
+      await page.locator("#btn-cotizar").click();
+      const msg = new URL(await page.evaluate(() => window.__quoteUrl)).searchParams.get("text");
+      assert.match(msg, /15 cm · Pintado x1/);
+      assert.match(msg, /15 cm · Crudo x1/);
+      assert.match(msg, /Pago: Transferencia bancaria/);
+      assert.match(msg, /retiro en el local/i);
+      await page.keyboard.press("Escape");
+      assert.equal(await page.locator("#main-content").evaluate(el => el.inert), false);
+      await page.reload();
+      await page.waitForSelector("#catalogo article");
+      await page.locator("#btn-carrito-toggle").click();
+      assert.equal(await page.locator("#carrito-items .carrito-item").count(), 2);
+      assert.deepEqual(errors, []);
+      await page.close();
+      console.log(`Browser smoke passed: ${viewport.width}×${viewport.height}`);
+    }
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+}
+run().catch(error => { console.error(error); process.exitCode = 1; });
