@@ -1,0 +1,75 @@
+from django import forms
+from django.core.exceptions import ValidationError
+
+from .images import optimize_image
+from .models import ProductImage, SitePhoto
+
+
+class ProductImageForm(forms.ModelForm):
+    upload = forms.FileField(
+        label="Subir o reemplazar foto",
+        required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+        help_text="JPG, PNG o WebP, máximo 8 MB. Se optimiza automáticamente.",
+    )
+
+    class Meta:
+        model = ProductImage
+        fields = ("upload", "alt_text", "position", "is_active")
+
+    def clean_upload(self):
+        upload = self.cleaned_data.get("upload")
+        if not upload:
+            if not self.instance.pk:
+                raise ValidationError("Seleccioná una foto para subir.")
+            return None
+        self.optimized_photo = optimize_image(upload)
+        if self.instance.product_id:
+            duplicate = ProductImage.objects.filter(product_id=self.instance.product_id, sha256=self.optimized_photo.sha256)
+            if self.instance.pk:
+                duplicate = duplicate.exclude(pk=self.instance.pk)
+            if duplicate.exists():
+                raise ValidationError("Esta foto ya está cargada en el producto.")
+        return upload
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        if getattr(self, "optimized_photo", None):
+            photo = self.optimized_photo
+            instance.data, instance.sha256 = photo.data, photo.sha256
+            instance.width, instance.height = photo.width, photo.height
+        if commit:
+            instance.save()
+            self.save_m2m()
+        return instance
+
+
+class ProductImageFormSet(forms.BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        hashes = set()
+        for form in self.forms:
+            if not form.cleaned_data or form.cleaned_data.get("DELETE"):
+                continue
+            optimized = getattr(form, "optimized_photo", None)
+            digest = optimized.sha256 if optimized else form.instance.sha256
+            if digest and digest in hashes:
+                raise ValidationError("No se puede cargar la misma imagen dos veces en un producto.")
+            if digest:
+                hashes.add(digest)
+
+
+class SitePhotoForm(ProductImageForm):
+    class Meta:
+        model = SitePhoto
+        fields = ("slot", "upload", "alt_text", "is_active")
+
+    def clean_upload(self):
+        upload = self.cleaned_data.get("upload")
+        if upload:
+            self.optimized_photo = optimize_image(upload)
+        elif not self.instance.pk:
+            raise ValidationError("Seleccioná una foto para subir.")
+        return upload

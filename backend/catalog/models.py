@@ -1,0 +1,167 @@
+import uuid
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, MaxValueValidator
+from django.db import models
+from django.utils.text import slugify
+
+
+def new_variant_key():
+    return f"option:{uuid.uuid4().hex}"
+
+
+class Category(models.Model):
+    name = models.CharField("nombre", max_length=100)
+    slug = models.SlugField("identificador", max_length=100, unique=True)
+    position = models.PositiveIntegerField("orden", default=0)
+    is_active = models.BooleanField("visible", default=True)
+
+    class Meta:
+        ordering = ("position", "name")
+        verbose_name = "categoría"
+        verbose_name_plural = "categorías"
+
+    def __str__(self):
+        return self.name
+
+
+class Collection(models.Model):
+    name = models.CharField("nombre", max_length=100)
+    slug = models.SlugField("identificador", max_length=100, unique=True)
+    description = models.TextField("descripción", blank=True)
+    position = models.PositiveIntegerField("orden", default=0)
+    is_active = models.BooleanField("visible", default=True)
+
+    class Meta:
+        ordering = ("position", "name")
+        verbose_name = "colección"
+        verbose_name_plural = "colecciones"
+
+    def __str__(self):
+        return self.name
+
+
+class Product(models.Model):
+    category = models.ForeignKey(Category, verbose_name="categoría", on_delete=models.PROTECT, related_name="products")
+    collections = models.ManyToManyField(Collection, verbose_name="colecciones", blank=True, related_name="products")
+    name = models.CharField("nombre", max_length=150)
+    slug = models.SlugField("identificador", max_length=150, unique=True)
+    model_type = models.CharField("modelo", max_length=100, blank=True)
+    material = models.CharField("material", max_length=100, blank=True)
+    description = models.TextField("descripción", blank=True)
+    is_published = models.BooleanField("publicado", default=False, help_text="Solo aparece cuando está publicado, tiene fotos y opciones activas.")
+    featured = models.BooleanField("destacado", default=False)
+    position = models.PositiveIntegerField("orden", default=0)
+    created_at = models.DateTimeField("creado", auto_now_add=True)
+    updated_at = models.DateTimeField("actualizado", auto_now=True)
+
+    class Meta:
+        ordering = ("position", "name")
+        verbose_name = "producto"
+        verbose_name_plural = "productos"
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def type_slug(self):
+        return slugify(self.model_type).replace("-", "_")
+
+
+class Variant(models.Model):
+    class Finish(models.TextChoices):
+        RAW = "crudo", "Crudo"
+        PAINTED = "pintado", "Pintado"
+        OTHER = "otro", "Otra terminación"
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="variants", verbose_name="producto")
+    key = models.CharField("identificador interno", max_length=160, default=new_variant_key, editable=False)
+    name = models.CharField("nombre de la opción", max_length=150, blank=True, help_text="Opcional para opciones con tamaño y terminación; ej. Con cuarzo.")
+    size_cm = models.DecimalField("medida (cm)", max_digits=6, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal('0.01'))])
+    finish = models.CharField("terminación", choices=Finish.choices, max_length=12, default=Finish.OTHER)
+    retail_price = models.PositiveIntegerField("precio minorista (ARS)", validators=[MaxValueValidator(999_999_999)])
+    wholesale_price = models.PositiveIntegerField("precio mayorista (ARS)", null=True, blank=True, validators=[MaxValueValidator(999_999_999)], help_text="Opcional. No se inventa ni se calcula automáticamente.")
+    is_active = models.BooleanField("disponible para consulta", default=True)
+    position = models.PositiveIntegerField("orden", default=0)
+
+    class Meta:
+        ordering = ("position", "id")
+        verbose_name = "variante"
+        verbose_name_plural = "variantes"
+        constraints = [
+            models.UniqueConstraint(fields=["product", "key"], name="unique_variant_key_in_product"),
+            models.CheckConstraint(condition=models.Q(wholesale_price__isnull=True) | models.Q(wholesale_price__lte=models.F("retail_price")), name="wholesale_lte_retail"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if not self.name.strip() and self.size_cm is None and self.finish == self.Finish.OTHER:
+            raise ValidationError({"name": "Ingresá un nombre, una medida o una terminación."})
+        if self.retail_price is not None and self.wholesale_price is not None and self.wholesale_price > self.retail_price:
+            raise ValidationError({"wholesale_price": "El precio mayorista no puede superar al minorista."})
+
+    @property
+    def display_label(self):
+        if self.name.strip():
+            return self.name
+        parts = []
+        if self.size_cm is not None:
+            parts.append(f"{format(Decimal(self.size_cm).normalize(), 'f')} cm")
+        if self.finish != self.Finish.OTHER:
+            parts.append(self.get_finish_display())
+        return " · ".join(parts) or "Única"
+
+    def __str__(self):
+        return self.display_label
+
+
+class ProductImage(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="images", verbose_name="producto")
+    alt_text = models.CharField("descripción de la foto", max_length=180, blank=True)
+    position = models.PositiveIntegerField("orden", default=0, help_text="La foto con el número más bajo será la portada.")
+    is_active = models.BooleanField("visible", default=True)
+    data = models.BinaryField(editable=False)
+    sha256 = models.CharField(max_length=64, editable=False)
+    width = models.PositiveIntegerField(editable=False)
+    height = models.PositiveIntegerField(editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("position", "id")
+        verbose_name = "foto"
+        verbose_name_plural = "fotos"
+        constraints = [
+            models.UniqueConstraint(fields=["product", "sha256"], name="unique_image_per_product")
+        ]
+
+    def __str__(self):
+        return self.alt_text or f"Foto de {self.product.name}"
+
+
+class SitePhoto(models.Model):
+    class Slot(models.TextChoices):
+        HERO = "hero", "Portada principal"
+        MACETAS = "category-macetas", "Tarjeta de macetas"
+        FLOREROS = "category-floreros", "Tarjeta de floreros"
+        FUENTES = "category-fuentes", "Tarjeta de fuentes"
+        FIGURAS = "category-figuras_yeso", "Tarjeta de figuras de yeso"
+        WHOLESALE_1 = "wholesale-1", "Mayoristas · foto 1"
+        WHOLESALE_2 = "wholesale-2", "Mayoristas · foto 2"
+
+    slot = models.CharField("lugar en la página", max_length=40, choices=Slot.choices, unique=True)
+    alt_text = models.CharField("descripción de la foto", max_length=180)
+    is_active = models.BooleanField("usar esta foto", default=True, help_text="Si está desactivada, se usa la foto original del sitio.")
+    data = models.BinaryField(editable=False)
+    sha256 = models.CharField(max_length=64, editable=False)
+    width = models.PositiveIntegerField(editable=False)
+    height = models.PositiveIntegerField(editable=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("slot",)
+        verbose_name = "foto de portada y secciones"
+        verbose_name_plural = "fotos de portada y secciones"
+
+    def __str__(self):
+        return self.get_slot_display()

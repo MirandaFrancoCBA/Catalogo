@@ -21,14 +21,17 @@ const server = createServer(async (req, res) => {
 });
 
 async function run() {
-  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const externalBase = process.env.CATALOG_TEST_URL;
+  if (!externalBase) await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const base = externalBase || `http://127.0.0.1:${server.address().port}`;
   let browser;
   try {
     browser = await chromium.launch({ headless: true });
     for (const viewport of [{width:1280,height:900},{width:390,height:844},{width:320,height:740}]) {
       const page = await browser.newPage({viewport});
       const errors = [];
+      const requests = [];
+      page.on("request", request => requests.push(request.url()));
       page.on("pageerror", error => errors.push(error.message));
       await page.route("**/*", route => route.request().url().startsWith(base) ? route.continue() : route.abort());
       // Never submit a real WhatsApp message from a test.
@@ -36,6 +39,11 @@ async function run() {
       await page.goto(base + "/");
       await page.waitForSelector("#catalogo article");
       assert.equal(await page.locator("#catalogo article").count(), 12);
+      if (externalBase) {
+        assert.ok(requests.some(url => url.endsWith("/api/catalogo/")), "database catalog requested");
+        assert.ok(!requests.some(url => url.endsWith("/data/productos.json")), "dynamic site must not read legacy JSON");
+        assert.ok(await page.locator("#catalogo article img").first().getAttribute("src").then(src => src.startsWith("/fotos/")));
+      }
       assert.equal(await page.locator(".hero-image img").evaluate(img => img.complete && img.naturalWidth > 0), true);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "horizontal overflow");
       await page.locator('[data-category="fuentes"]').click();
@@ -74,7 +82,7 @@ async function run() {
     }
   } finally {
     await browser?.close();
-    server.close();
+    if (!externalBase) server.close();
   }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

@@ -124,7 +124,7 @@ function readFilters() {
 }
 
 function productDetails(product) {
-  const sizes = product.variantes.map(v => v.tamano).filter(Number.isFinite);
+  const sizes = core.options(product).map(option => option.size_cm).filter(Number.isFinite);
   const finishes = new Set(core.options(product).map(o => o.finish).filter(Boolean));
   const parts = [];
   if (sizes.length) {
@@ -135,6 +135,31 @@ function productDetails(product) {
   else if (finishes.size === 1) parts.push([...finishes][0]);
   if (!parts.length) parts.push(`${core.options(product).length} opciones`);
   return parts.join(" · ");
+}
+
+function photoUrl(value) {
+  return value.startsWith("/") ? value : `img/${value}`;
+}
+
+function photoAlt(product, index) {
+  return product.fotos?.[index]?.alt || product.nombre;
+}
+
+async function loadSiteImages() {
+  const api = document.querySelector('meta[name="site-images-api"]')?.content;
+  if (!api) return;
+  try {
+    const response = await fetch(api);
+    if (!response.ok) return;
+    const photos = await response.json();
+    document.querySelectorAll("[data-site-image]").forEach(img => {
+      const choice = photos[img.dataset.siteImage];
+      if (choice && typeof choice.url === "string" && choice.url.startsWith("/fotos-del-sitio/")) {
+        img.src = choice.url;
+        img.alt = choice.alt || img.alt;
+      }
+    });
+  } catch { /* The original site image remains visible if the API is unavailable. */ }
 }
 
 function renderProducts(list, filters) {
@@ -152,9 +177,9 @@ function renderProducts(list, filters) {
     const image = node("img");
     image.loading = "lazy";
     image.decoding = "async";
-    const imageChoice = filters.finish === "Crudo" ? 0 : product.categoria === "macetas" && product.imagenes.length > 1 ? 1 : 0;
-    image.src = `img/${product.imagenes[imageChoice]}`;
-    image.alt = product.nombre;
+    const imageChoice = Array.isArray(product.opciones) || filters.finish === "Crudo" ? 0 : product.categoria === "macetas" && product.imagenes.length > 1 ? 1 : 0;
+    image.src = photoUrl(product.imagenes[imageChoice]);
+    image.alt = photoAlt(product, imageChoice);
     image.className = "card-img";
     const imageButton = button("", () => openProduct(product, imageChoice), "card-img-button", `Ver fotos de ${product.nombre}`);
     imageButton.append(image);
@@ -206,8 +231,8 @@ function initFilters() {
 function updateImage() {
   if (!activeProduct) return;
   const images = activeProduct.imagenes;
-  byId("modal-img").src = `img/${images[imageIndex]}`;
-  byId("modal-img").alt = `${activeProduct.nombre} — foto ${imageIndex + 1}`;
+  byId("modal-img").src = photoUrl(images[imageIndex]);
+  byId("modal-img").alt = photoAlt(activeProduct, imageIndex);
   [...byId("modal-thumbs").children].forEach((thumb, i) => thumb.classList.toggle("active", i === imageIndex));
 }
 
@@ -222,7 +247,7 @@ function openProduct(product, initialImage = 0) {
   product.imagenes.forEach((image, index) => {
     const thumb = button("", () => { imageIndex = index; updateImage(); }, "", `Ver foto ${index + 1}`);
     const img = node("img");
-    img.src = `img/${image}`;
+    img.src = photoUrl(image);
     img.alt = "";
     thumb.append(img);
     thumbs.append(thumb);
@@ -274,6 +299,7 @@ function initTheme() {
 
 document.addEventListener("DOMContentLoaded", async () => {
   initTheme();
+  loadSiteImages();
   byId("btn-carrito-toggle").addEventListener("click", () => toggleCart(!byId("carrito-lateral").classList.contains("open")));
   byId("cart-backdrop").addEventListener("click", () => toggleCart(false));
   byId("modal-ir-carrito").addEventListener("click", () => toggleCart(true));
@@ -306,7 +332,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   renderCart();
 
   try {
-    const response = await fetch("data/productos.json");
+    const endpoint = document.querySelector('meta[name="catalog-api"]')?.content || "data/productos.json";
+    const response = await fetch(endpoint);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     products = await response.json();
     if (!Array.isArray(products)) throw new Error("Catálogo inválido");

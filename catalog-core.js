@@ -18,13 +18,25 @@
   }
 
   function options(product) {
+    // The Django catalog uses independent, stable option keys and prices.
+    // The legacy JSON format remains supported by the static Pages fallback.
+    if (Array.isArray(product.opciones)) return product.opciones
+      .filter(option => typeof option.key === "string" && price(option.price))
+      .map(option => ({
+        ...option,
+        legacyLabels: [
+          option.label,
+          ...(option.size_cm != null && option.finish ? [`${option.size_cm}cm (${option.finish})`] : []),
+          ...(option.size_cm != null && option.finish === "Crudo" ? [String(option.size_cm)] : [])
+        ]
+      }));
     return (product.variantes || []).flatMap(variant => {
       const entries = [];
       for (const [field, finish] of [["crudo", "Crudo"], ["pintado", "Pintado"]]) {
         if (price(variant[field])) entries.push({
           key: `size:${variant.tamano}:${field}`, label: `${variant.tamano} cm · ${finish}`,
           legacyLabels: [`${variant.tamano}cm (${finish})`, ...(field === "crudo" ? [String(variant.tamano)] : [])],
-          finish, price: variant[field]
+          finish, size_cm: variant.tamano, price: variant[field]
         });
       }
       if (price(variant.precio)) entries.push({
@@ -89,7 +101,7 @@
     const query = normalize(filters.query);
     const eligible = p => matchingOptions(p, filters);
     const filtered = products.filter(p =>
-      (!query || normalize([p.nombre, p.descripcion, p.categoria, p.tipo].join(" ")).includes(query)) &&
+      (!query || normalize([p.nombre, p.descripcion, p.categoria, p.tipo, p.material, ...(p.colecciones || []).map(c => c.nombre)].join(" ")).includes(query)) &&
       (!filters.category || p.categoria === filters.category) &&
       (!filters.type || p.tipo === filters.type) && eligible(p).length
     );

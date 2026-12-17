@@ -18,8 +18,8 @@ Incrementar consultas calificadas y ventas minoristas y mayoristas, evitando res
 | --- | --- | --- |
 | 1 | Retirar integración de pagos y corregir el flujo de consulta, filtros y carrito | Desplegada en GitHub Pages |
 | 2 | Landing institucional, navegación por categorías, diseño mobile-first y catálogo comercial | Implementada |
-| 3 | Modelo de productos, variantes, colección, fotos y precios diferenciados | Pendiente |
-| 4 | Panel de administración seguro, con persistencia y gestión editorial | Pendiente |
+| 3 | Modelo de productos, variantes, colección, fotos y precios diferenciados | Implementado y migrado en pruebas |
+| 4 | Panel de administración seguro, con persistencia y gestión editorial | Implementado; pendiente despliegue productivo |
 | 5 | Cotización mayorista, cantidades y validación de condiciones | Pendiente |
 | 6 | SEO local, accesibilidad, rendimiento y pruebas end-to-end | Pendiente |
 
@@ -40,3 +40,8 @@ Incrementar consultas calificadas y ventas minoristas y mayoristas, evitando res
 - Roles de administradores y presupuesto/hosting para la nueva arquitectura.
 
 **Propuesta de evolución:** Django y PostgreSQL, con páginas públicas renderizadas en servidor y un panel administrativo. No migrar el catálogo que funciona hasta que exista una alternativa probada y un plan de despliegue. El frontend estático sigue siendo válido para la primera entrega y puede mantenerse sin costo de servidor de aplicación mientras se define el panel.
+
+
+## Catálogo administrable
+
+La versión Django permite administrar cada producto, sus variantes y fotos, además de reemplazar las imágenes de portada, categorías y mayoristas. El catálogo estático existente sigue funcionando como respaldo hasta configurar un entorno productivo con PostgreSQL. La importación inicial no sobrescribe cambios posteriores. Las fotos se guardan como WebP en la base de datos para evitar pérdida por almacenamiento efímero; se reevaluará almacenamiento de objetos si aumenta significativamente el catálogo.
