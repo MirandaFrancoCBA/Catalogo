@@ -84,12 +84,20 @@ function addToCart(product, key) {
   showToast("Producto agregado a tu consulta");
 }
 
+function updateOverlay() {
+  const open = Boolean(activeProduct) || byId("carrito-lateral").classList.contains("open");
+  document.body.classList.toggle("overlay-open", open);
+  document.querySelectorAll(".site-header, #main-content, .site-footer").forEach(element => { element.inert = open; });
+}
+
 function toggleCart(open) {
   if (open && activeProduct) closeProduct();
   const panel = byId("carrito-lateral");
   panel.classList.toggle("open", open);
   panel.inert = !open;
   panel.setAttribute("aria-hidden", String(!open));
+  byId("cart-backdrop").hidden = !open;
+  updateOverlay();
   byId("btn-carrito-toggle").setAttribute("aria-expanded", String(open));
   if (open) byId("btn-carrito-cerrar").focus();
   else byId("btn-carrito-toggle").focus();
@@ -107,54 +115,92 @@ function submitQuote(event) {
   showToast("Revisá y enviá tu consulta en WhatsApp");
 }
 
-function renderProducts(list) {
+function readFilters() {
+  return {
+    query: byId("buscador").value, category: byId("filtro-categoria").value,
+    type: byId("filtro-tipo").value, finish: byId("filtro-estado").value,
+    min: byId("filtro-min").value, max: byId("filtro-max").value, sort: byId("filtro-orden").value
+  };
+}
+
+function productDetails(product) {
+  const sizes = product.variantes.map(v => v.tamano).filter(Number.isFinite);
+  const finishes = new Set(core.options(product).map(o => o.finish).filter(Boolean));
+  const parts = [];
+  if (sizes.length) {
+    const min = Math.min(...sizes), max = Math.max(...sizes);
+    parts.push(min === max ? `${min} cm` : `${min}–${max} cm`);
+  }
+  if (finishes.has("Crudo") && finishes.has("Pintado")) parts.push("Crudo o pintado");
+  else if (finishes.size === 1) parts.push([...finishes][0]);
+  if (!parts.length) parts.push(`${core.options(product).length} opciones`);
+  return parts.join(" · ");
+}
+
+function renderProducts(list, filters) {
   const container = byId("catalogo");
   container.replaceChildren();
   byId("catalog-status").textContent = `${list.length} producto${list.length === 1 ? "" : "s"}`;
   if (!list.length) {
-    container.append(node("p", "No encontramos productos con esos filtros.", "empty"));
+    const empty = node("div", null, "empty");
+    empty.append(node("p", "No encontramos productos con esos filtros."), button("Ver todos los productos", () => resetFilters(), "btn-agregar"));
+    container.append(empty);
     return;
   }
-  list.forEach((product, index) => {
-    const card = node("article", null, "card");
+  list.forEach(product => {
+    const card = node("article", null, "card show");
     const image = node("img");
     image.loading = "lazy";
-    image.src = `img/${product.imagenes[0]}`;
+    image.decoding = "async";
+    const imageChoice = filters.finish === "Crudo" ? 0 : product.categoria === "macetas" && product.imagenes.length > 1 ? 1 : 0;
+    image.src = `img/${product.imagenes[imageChoice]}`;
     image.alt = product.nombre;
     image.className = "card-img";
+    const imageButton = button("", () => openProduct(product, imageChoice), "card-img-button", `Ver fotos de ${product.nombre}`);
+    imageButton.append(image);
     const body = node("div", null, "card-body");
-    const prices = core.options(product).map(o => o.price);
-    body.append(node("h3", product.nombre), node("p", product.descripcion || ""),
-      node("p", `Desde ${core.formatPrice(Math.min(...prices))}`, "card-price"),
-      button("Ver opciones", () => openProduct(product), "btn-agregar"));
-    card.append(image, body);
-    image.addEventListener("click", () => openProduct(product));
+    const prices = core.matchingOptions(product, filters).map(o => o.price);
+    const price = node("p", null, "card-price");
+    price.append(node("small", prices.length > 1 ? "Desde" : "Precio de la opción"), node("span", core.formatPrice(Math.min(...prices))));
+    body.append(node("h3", product.nombre), node("p", productDetails(product), "card-meta"), price,
+      button("Ver medidas y precios", () => openProduct(product, imageChoice), "btn-agregar"));
+    card.append(imageButton, body);
     container.append(card);
-    setTimeout(() => card.classList.add("show"), Math.min(index * 40, 240));
   });
 }
 
 function applyFilters() {
   if (!catalogReady) return;
-  renderProducts(core.filterProducts(products, {
-    query: byId("buscador").value, category: byId("filtro-categoria").value,
-    type: byId("filtro-tipo").value, finish: byId("filtro-estado").value,
-    min: byId("filtro-min").value, max: byId("filtro-max").value, sort: byId("filtro-orden").value
-  }));
+  const filters = readFilters();
+  renderProducts(core.filterProducts(products, filters), filters);
+}
+
+function populateSelect(select, values, emptyLabel) {
+  select.replaceChildren(new Option(emptyLabel, ""));
+  [...new Set(values)].sort().forEach(value => select.add(new Option(titleCase(value), value)));
+}
+
+function refreshTypes() {
+  const category = byId("filtro-categoria").value;
+  populateSelect(byId("filtro-tipo"), products.filter(p => !category || p.categoria === category).map(p => p.tipo), "Todos");
+}
+
+function resetFilters(category = "") {
+  ["buscador", "filtro-tipo", "filtro-estado", "filtro-min", "filtro-max", "filtro-orden"]
+    .forEach(id => byId(id).value = "");
+  byId("filtro-categoria").value = category;
+  refreshTypes();
+  applyFilters();
 }
 
 function initFilters() {
-  for (const [field, id] of [["categoria", "filtro-categoria"], ["tipo", "filtro-tipo"]]) {
-    const select = byId(id);
-    [...new Set(products.map(p => p[field]))].sort().forEach(value => select.add(new Option(titleCase(value), value)));
-  }
-  ["buscador", "filtro-categoria", "filtro-tipo", "filtro-estado", "filtro-min", "filtro-max", "filtro-orden"]
+  populateSelect(byId("filtro-categoria"), products.map(p => p.categoria), "Todas");
+  refreshTypes();
+  ["buscador", "filtro-tipo", "filtro-estado", "filtro-min", "filtro-max", "filtro-orden"]
     .forEach(id => byId(id).addEventListener("input", applyFilters));
-  byId("btn-limpiar-filtros").addEventListener("click", () => {
-    ["buscador", "filtro-categoria", "filtro-tipo", "filtro-estado", "filtro-min", "filtro-max", "filtro-orden"]
-      .forEach(id => byId(id).value = "");
-    applyFilters();
-  });
+  byId("filtro-categoria").addEventListener("input", () => { refreshTypes(); applyFilters(); });
+  byId("btn-limpiar-filtros").addEventListener("click", () => resetFilters());
+  document.querySelectorAll("[data-category]").forEach(link => link.addEventListener("click", () => resetFilters(link.dataset.category)));
 }
 
 function updateImage() {
@@ -165,10 +211,10 @@ function updateImage() {
   [...byId("modal-thumbs").children].forEach((thumb, i) => thumb.classList.toggle("active", i === imageIndex));
 }
 
-function openProduct(product) {
+function openProduct(product, initialImage = 0) {
   previousFocus = document.activeElement;
   activeProduct = product;
-  imageIndex = 0;
+  imageIndex = initialImage;
   byId("modal-nombre").textContent = product.nombre;
   byId("modal-descripcion").textContent = product.descripcion || "";
   const thumbs = byId("modal-thumbs");
@@ -194,12 +240,14 @@ function openProduct(product) {
     variants.append(row);
   });
   byId("modal").classList.remove("hidden");
+  updateOverlay();
   byId("modal-close").focus();
 }
 
 function closeProduct() {
   byId("modal").classList.add("hidden");
   activeProduct = null;
+  updateOverlay();
   if (previousFocus instanceof HTMLElement) previousFocus.focus();
 }
 
@@ -213,7 +261,8 @@ function initTheme() {
   const btn = byId("btn-tema");
   const set = dark => {
     document.body.classList.toggle("dark", dark);
-    btn.textContent = dark ? "☀️ Modo claro" : "🌙 Modo oscuro";
+    btn.textContent = dark ? "Modo claro" : "Modo oscuro";
+    btn.setAttribute("aria-pressed", String(dark));
   };
   try { set(localStorage.getItem("tema") === "dark"); } catch { set(false); }
   btn.addEventListener("click", () => {
@@ -226,6 +275,9 @@ function initTheme() {
 document.addEventListener("DOMContentLoaded", async () => {
   initTheme();
   byId("btn-carrito-toggle").addEventListener("click", () => toggleCart(!byId("carrito-lateral").classList.contains("open")));
+  byId("cart-backdrop").addEventListener("click", () => toggleCart(false));
+  byId("modal-ir-carrito").addEventListener("click", () => toggleCart(true));
+  byId("btn-subir").addEventListener("click", () => byId("inicio").scrollIntoView());
   byId("btn-carrito-cerrar").addEventListener("click", () => toggleCart(false));
   byId("quote-form").addEventListener("submit", submitQuote);
   byId("modal-close").addEventListener("click", closeProduct);
@@ -233,6 +285,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   byId("prev-img").addEventListener("click", () => moveImage(-1));
   byId("next-img").addEventListener("click", () => moveImage(1));
   document.addEventListener("keydown", event => {
+    const dialog = activeProduct ? byId("modal") : byId("carrito-lateral").classList.contains("open") ? byId("carrito-lateral") : null;
+    if (dialog && event.key === "Tab") {
+      const controls = [...dialog.querySelectorAll("button:not([disabled]), a[href], input, select, textarea")]
+        .filter(element => !element.hidden && element.getClientRects().length);
+      const first = controls[0], last = controls[controls.length - 1];
+      if (first && event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault(); last.focus();
+      } else if (last && !event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault(); first.focus();
+      }
+    }
     if (event.key === "Escape") {
       if (activeProduct) closeProduct();
       else if (byId("carrito-lateral").classList.contains("open")) toggleCart(false);

@@ -29,7 +29,7 @@
       }
       if (price(variant.precio)) entries.push({
         key: `name:${normalize(variant.nombre || "Única")}`, label: variant.nombre || "Única",
-        legacyLabels: [variant.nombre || "Única"], finish: variant.nombre || "", price: variant.precio
+        legacyLabels: [variant.nombre || "Única"], finish: /pintad/.test(normalize(variant.nombre)) ? "Pintado" : /crudo/.test(normalize(variant.nombre)) ? "Crudo" : "", price: variant.precio
       });
       return entries;
     });
@@ -77,13 +77,17 @@
       : item).filter(item => item.quantity > 0);
   }
 
-  function filterProducts(products, filters = {}) {
+  function matchingOptions(product, filters = {}) {
     const min = filters.min === "" || filters.min == null ? 0 : Number(filters.min);
     const max = filters.max === "" || filters.max == null ? Infinity : Number(filters.max);
-    const query = normalize(filters.query);
-    const eligible = p => options(p).filter(o =>
+    return options(product).filter(o =>
       (!filters.finish || normalize(o.finish) === normalize(filters.finish)) &&
       o.price >= min && o.price <= max);
+  }
+
+  function filterProducts(products, filters = {}) {
+    const query = normalize(filters.query);
+    const eligible = p => matchingOptions(p, filters);
     const filtered = products.filter(p =>
       (!query || normalize([p.nombre, p.descripcion, p.categoria, p.tipo].join(" ")).includes(query)) &&
       (!filters.category || p.categoria === filters.category) &&
@@ -122,5 +126,5 @@
     return `https://wa.me/5493541527600?text=${encodeURIComponent(quoteMessage(cart, details))}`;
   }
 
-  return { PAYMENT_METHODS, options, formatPrice, subtotal, add, restoreCart, changeQuantity, filterProducts, quoteMessage, quoteUrl };
+  return { PAYMENT_METHODS, options, formatPrice, subtotal, add, restoreCart, changeQuantity, matchingOptions, filterProducts, quoteMessage, quoteUrl };
 });

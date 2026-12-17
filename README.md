@@ -6,6 +6,10 @@ Catálogo comercial de El Laberinto, Bialet Massé, Córdoba. Presenta macetas, 
 
 ## Cómo funciona
 
+- Página institucional con navegación a catálogo, ventas mayoristas y ubicación del local.
+- Diseño responsive y fotografías de productos existentes, sin dependencias de estilos externas.
+- Metadatos básicos y datos estructurados del local para facilitar su descubrimiento.
+
 - Exploración por nombre, categoría, tipo, terminación, precio y orden.
 - Galería y selección de variantes con precios específicos.
 - Lista de consulta persistente en el navegador; al cargarla se vuelven a consultar los precios del catálogo.
@@ -27,6 +31,8 @@ Abrir http://localhost:8000. Para ejecutar las pruebas, usar Node.js 22 o superi
 ```bash
 node --test tests/*.test.cjs
 ```
+
+La CI también ejecuta una prueba del flujo en Chromium con Playwright, en tamaños de escritorio y móvil. El test intercepta el enlace de WhatsApp y no envía mensajes.
 
 ## Estructura
 

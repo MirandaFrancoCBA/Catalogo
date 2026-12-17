@@ -16,8 +16,8 @@ Incrementar consultas calificadas y ventas minoristas y mayoristas, evitando res
 
 | Etapa | Resultado | Estado |
 | --- | --- | --- |
-| 1 | Retirar integración de pagos y corregir el flujo de consulta, filtros y carrito | Implementada; validar despliegue |
-| 2 | Landing institucional, navegación por categorías, diseño mobile-first y catálogo comercial | Pendiente |
+| 1 | Retirar integración de pagos y corregir el flujo de consulta, filtros y carrito | Desplegada en GitHub Pages |
+| 2 | Landing institucional, navegación por categorías, diseño mobile-first y catálogo comercial | Implementada |
 | 3 | Modelo de productos, variantes, colección, fotos y precios diferenciados | Pendiente |
 | 4 | Panel de administración seguro, con persistencia y gestión editorial | Pendiente |
 | 5 | Cotización mayorista, cantidades y validación de condiciones | Pendiente |
