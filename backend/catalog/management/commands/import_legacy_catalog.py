@@ -7,7 +7,7 @@ from django.core.management.color import no_style
 from django.db import connection, transaction
 from django.utils.text import slugify
 
-from catalog.images import optimize_image
+from catalog.images import make_preview_v1, optimize_image
 from catalog.models import Category, Product, ProductImage, Variant
 
 
@@ -110,7 +110,7 @@ class Command(BaseCommand):
                     seen.add(optimized.sha256)
                     ProductImage.objects.create(
                         product=product, position=image_position, alt_text=product.name,
-                        data=optimized.data, sha256=optimized.sha256, width=optimized.width, height=optimized.height,
+                        data=optimized.data, preview_data=make_preview_v1(optimized.data), sha256=optimized.sha256, width=optimized.width, height=optimized.height,
                     )
                     image_position += 1
                     images_count += 1

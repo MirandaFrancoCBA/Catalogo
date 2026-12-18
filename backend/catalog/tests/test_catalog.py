@@ -10,7 +10,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from catalog.forms import ProductImageForm
-from catalog.images import MAX_EDGE, optimize_image
+from catalog.images import MAX_EDGE, PREVIEW_EDGE, make_preview_v1, optimize_image
 from catalog.models import Category, Collection, Product, ProductImage, Variant
 
 
@@ -28,7 +28,7 @@ class CatalogTestCase(TestCase):
         cls.variant = Variant.objects.create(product=cls.product, size_cm=15, finish=Variant.Finish.RAW, retail_price=3000, wholesale_price=2000)
         photo = optimize_image(uploaded_photo())
         cls.image = ProductImage.objects.create(
-            product=cls.product, data=photo.data, sha256=photo.sha256,
+            product=cls.product, data=photo.data, preview_data=make_preview_v1(photo.data), sha256=photo.sha256,
             width=photo.width, height=photo.height, alt_text="Ollita original", position=10,
         )
 
@@ -42,11 +42,32 @@ class CatalogTestCase(TestCase):
         self.assertEqual(data["opciones"][0]["wholesale_price"], 2000)
         self.assertEqual(data["fotos"][0]["alt"], "Ollita original")
         self.assertNotIn("data", data["fotos"][0])
+        self.assertNotIn("preview_data", data["fotos"][0])
+        self.assertEqual(data["fotos"][0]["preview_url"], reverse("product-preview", args=[self.image.pk, self.image.sha256]))
         image = self.client.get(data["imagenes"][0])
         self.assertEqual(image.status_code, 200)
         self.assertEqual(image["Content-Type"], "image/webp")
         self.assertEqual(bytes(self.image.data), image.content)
         self.assertEqual(self.client.get(data["imagenes"][0], HTTP_IF_NONE_MATCH=image["ETag"]).status_code, 304)
+        preview = self.client.get(data["fotos"][0]["preview_url"])
+        self.assertEqual(preview.status_code, 200)
+        self.assertEqual(preview["Content-Type"], "image/webp")
+        self.assertNotEqual(preview["ETag"], image["ETag"])
+        self.assertEqual(self.client.get(data["fotos"][0]["preview_url"], HTTP_IF_NONE_MATCH=preview["ETag"]).status_code, 304)
+
+    def test_large_upload_stores_small_card_preview_and_preserves_full_photo(self):
+        form = ProductImageForm(data={"alt_text": "Foto grande", "position": 0, "is_active": True},
+                                files={"upload": uploaded_photo("green", dimensions=(2000, 1200))},
+                                instance=ProductImage(product=self.product))
+        self.assertTrue(form.is_valid(), form.errors)
+        photo = form.save()
+        self.assertTrue(photo.preview_data)
+        with Image.open(BytesIO(bytes(photo.data))) as full, Image.open(BytesIO(bytes(photo.preview_data))) as preview:
+            self.assertEqual(max(full.size), MAX_EDGE)
+            self.assertEqual(max(preview.size), PREVIEW_EDGE)
+            self.assertEqual(preview.format, "WEBP")
+        url = reverse("product-preview", args=[photo.pk, photo.sha256])
+        self.assertEqual(self.client.get(url).content, bytes(photo.preview_data))
 
     def test_new_photos_appear_in_display_order(self):
         form = ProductImageForm(
@@ -62,6 +83,7 @@ class CatalogTestCase(TestCase):
 
     def test_replacing_photo_updates_url_and_does_not_need_json(self):
         previous_url = reverse("product-photo", args=[self.image.pk, self.image.sha256])
+        previous_preview = reverse("product-preview", args=[self.image.pk, self.image.sha256])
         form = ProductImageForm(
             data={"alt_text": "Reemplazo", "position": 0, "is_active": True},
             files={"upload": uploaded_photo("blue")},
@@ -71,9 +93,11 @@ class CatalogTestCase(TestCase):
         updated = form.save()
         self.assertEqual(updated.pk, self.image.pk)
         self.assertEqual(self.client.get(previous_url).status_code, 404)
+        self.assertEqual(self.client.get(previous_preview).status_code, 404)
         data = self.client.get(reverse("public-catalog")).json()[0]
         self.assertEqual(data["fotos"][0]["alt"], "Reemplazo")
         self.assertEqual(self.client.get(data["imagenes"][0]).status_code, 200)
+        self.assertEqual(self.client.get(data["fotos"][0]["preview_url"]).content, bytes(updated.preview_data))
 
     def test_invalid_and_duplicate_uploads_are_rejected(self):
         form = ProductImageForm(
@@ -94,16 +118,19 @@ class CatalogTestCase(TestCase):
 
     def test_unpublished_products_and_hidden_photos_are_not_public(self):
         url = reverse("product-photo", args=[self.image.pk, self.image.sha256])
+        preview = reverse("product-preview", args=[self.image.pk, self.image.sha256])
         self.product.is_published = False
         self.product.save()
         self.assertEqual(self.client.get(reverse("public-catalog")).json(), [])
         self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.get(preview).status_code, 404)
         self.product.is_published = True
         self.product.save()
         self.image.is_active = False
         self.image.save()
         self.assertEqual(self.client.get(reverse("public-catalog")).json(), [])
         self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.get(preview).status_code, 404)
 
     def test_inactive_variants_and_categories_are_not_listed(self):
         self.variant.is_active = False
@@ -137,8 +164,12 @@ class CatalogTestCase(TestCase):
         editor.groups.add(Group.objects.get(name="Editores del catálogo"))
         self.client.force_login(editor)
         add_url = reverse("admin:catalog_product_add")
-        self.assertEqual(self.client.get(add_url).status_code, 200)
+        collection = Collection.objects.create(name="Colección de prueba", slug="coleccion-prueba")
+        form_page = self.client.get(add_url)
+        self.assertEqual(form_page.status_code, 200)
+        self.assertContains(form_page, 'type="checkbox" name="collections"')
         data = {
+            "collections": [collection.pk],
             "name": "Producto de prueba", "slug": "producto-de-prueba", "category": self.category.pk,
             "model_type": "Cilindro", "material": "Arcilla", "description": "Una pieza artesanal.",
             "is_published": "on", "position": "0",
@@ -154,6 +185,7 @@ class CatalogTestCase(TestCase):
             self.fail(str(response.context["adminform"].form.errors) + str([inline.formset.errors for inline in response.context["inline_admin_formsets"]]))
         product = Product.objects.get(slug="producto-de-prueba")
         self.assertEqual(product.images.count(), 1)
+        self.assertEqual(list(product.collections.all()), [collection])
         self.assertEqual(product.variants.get().wholesale_price, 3500)
         self.assertTrue(any(p["id"] == product.pk for p in self.client.get(reverse("public-catalog")).json()))
         self.assertEqual(self.client.get(reverse("admin:auth_user_changelist")).status_code, 403)
@@ -209,7 +241,7 @@ class SitePhotoTestCase(TestCase):
         self.assertContains(home, '<meta property="og:url" content="http://testserver/">')
         self.assertNotContains(home, "mirandafrancocba.github.io/Catalogo/")
         self.assertContains(home, 'name="catalog-api" content="/api/catalogo/"')
-        self.assertContains(home, 'name="site-images-api" content="/api/fotos-del-sitio/"')
+        self.assertNotContains(home, 'name="site-images-api"')
         self.assertEqual(self.client.get("/script.js").status_code, 200)
         self.assertEqual(self.client.get("/requirements.txt").status_code, 404)
         self.assertEqual(self.client.get("/img/../backend/config/settings.py").status_code, 404)
@@ -232,6 +264,9 @@ class SitePhotoTestCase(TestCase):
         result = self.client.get(reverse("public-site-images")).json()
         self.assertEqual(result["hero"]["alt"], "Nueva portada")
         previous_url = result["hero"]["url"]
+        home = self.client.get(reverse("home"))
+        self.assertContains(home, f'data-site-image="hero" src="{previous_url}" alt="Nueva portada"')
+        self.assertNotContains(home, 'data-site-image="hero" src="img/')
         self.assertEqual(self.client.get(previous_url)["Content-Type"], "image/webp")
         form = SitePhotoForm(data={"slot": "hero", "alt_text": "Otra portada", "is_active": True}, files={"upload": uploaded_photo("pink")}, instance=photo)
         self.assertTrue(form.is_valid(), form.errors)
@@ -241,3 +276,4 @@ class SitePhotoTestCase(TestCase):
         photo.is_active = False
         photo.save()
         self.assertEqual(self.client.get(reverse("public-site-images")).json(), {})
+        self.assertContains(self.client.get(reverse("home")), 'data-site-image="hero" src="img/IMG_6113-scaled.jpg"')

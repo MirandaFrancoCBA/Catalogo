@@ -14,8 +14,8 @@
   <meta property="og:url" content="https://mirandafrancocba.github.io/Catalogo/">
   <meta property="og:image" content="https://mirandafrancocba.github.io/Catalogo/img/IMG_6113-scaled.jpg">
   <meta property="og:locale" content="es_AR">
-  <link rel="stylesheet" href="style.css?v=content-1">
-  <link rel="stylesheet" href="responsive.css?v=content-1">
+  <link rel="stylesheet" href="style.css?v=preview-1">
+  <link rel="stylesheet" href="responsive.css?v=preview-1">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -40,8 +40,8 @@
     ]
   }
   </script>
-  <script src="catalog-core.js?v=content-1" defer></script>
-  <script src="script.js?v=content-1" defer></script>
+  <script src="catalog-core.js?v=preview-1" defer></script>
+  <script src="script.js?v=preview-1" defer></script>
 </head>
 
 <body>
@@ -269,12 +269,14 @@
           <div class="modal-main-img">
             <button type="button" id="prev-img" class="modal-nav" aria-label="Foto anterior">‹</button>
             <img id="modal-img" alt="">
+            <span id="gallery-count" class="gallery-count" aria-live="polite" hidden></span>
             <button type="button" id="next-img" class="modal-nav" aria-label="Foto siguiente">›</button>
           </div>
           <div id="modal-thumbs" class="modal-thumbs"></div>
         </div>
         <div class="modal-info">
           <h2 id="modal-nombre"></h2>
+          <p id="modal-meta" class="modal-meta" hidden></p>
           <p id="modal-descripcion"></p>
           <h3>Elegí una opción</h3>
           <div id="modal-precio"></div>

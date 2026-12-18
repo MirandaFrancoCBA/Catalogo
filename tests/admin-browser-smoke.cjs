@@ -59,8 +59,13 @@ async function verify() {
         await page.locator("#id_body").fill("Novedad temporal para pruebas.");
         await page.locator("#id_is_published").check();
         await page.locator('input[name="_save"]').click();
+        const publicRequests = [];
+        page.on("request", req => publicRequests.push(req.url()));
         await page.goto(base + "/");
         await page.locator("#catalogo article").first().waitFor();
+        assert.match(await page.locator(".hero-image img").getAttribute("src"), /^\/fotos-del-sitio\//);
+        assert.ok(!publicRequests.some(url => url.includes("/img/IMG_6113-scaled.jpg")), "custom hero must not load original photo");
+        assert.ok(!publicRequests.some(url => url.endsWith("/api/fotos-del-sitio/")));
         assert.match(await page.locator("#hero-title").innerText(), /Portada de prueba CI/);
         assert.match(await page.locator(".opening-hours").innerText(), /Lunes a sábado/);
         assert.match(await page.locator(".notice-card").innerText(), /Promoción de prueba CI/);
@@ -75,7 +80,24 @@ async function verify() {
       }
       await page.goto(base + "/admin/catalog/product/");
       assert.ok(await page.locator(".product-thumb").count() >= 12);
-      await page.getByRole("link",{name:"Maceta Ollita",exact:true}).click();
+      assert.match(await page.locator(".product-thumb").first().getAttribute("src"), /preview=1/);
+      await page.locator("#result_list").getByRole("link",{name:"Maceta Ollita",exact:true}).click();
+      await page.locator(".product-quick-nav").waitFor({state:"visible"});
+      await page.locator(".product-quick-nav").getByRole("link", {name:"Precios",exact:true}).click();
+      assert.equal(new URL(page.url()).hash, "#variants-group");
+      assert.ok(await page.locator(".product-quick-save").isVisible());
+      await page.locator(".product-quick-nav").getByRole("link", {name:"Fotos",exact:true}).click();
+      assert.equal(new URL(page.url()).hash, "#images-group");
+      if (viewport.width === 320) {
+        await page.locator(".product-quick-nav").getByRole("link", {name:"Datos",exact:true}).click();
+        await page.locator("#id_description").fill("Descripción de prueba con guardado rápido.");
+        await page.locator(".product-quick-save").click();
+        await page.waitForURL(url => url.pathname === "/admin/catalog/product/");
+        const catalog = await (await page.request.get(base + "/api/catalogo/")).json();
+        assert.equal(catalog.find(p=>p.id===1).descripcion, "Descripción de prueba con guardado rápido.");
+        await page.locator("#result_list").getByRole("link",{name:"Maceta Ollita",exact:true}).click();
+        await page.locator(".product-quick-nav").waitFor({state:"visible"});
+      }
       await page.locator("#images-group .add-row a").click();
       const upload = page.locator("#images-group .inline-related:not(.empty-form) input[data-catalog-photo-upload]").last();
       await upload.setInputFiles(photo);
@@ -83,6 +105,7 @@ async function verify() {
       assert.match(await row.locator("[data-photo-preview] img").getAttribute("src"),/^blob:/);
       await row.locator("[data-photo-preview] img").evaluate(img => img.decode());
       assert.ok(await page.locator("#variants-group .field-retail_price input").first().isVisible());
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "product edit form overflow");
       await page.close();
       console.log("Admin browser passed: " + viewport.width + "×" + viewport.height);
     }

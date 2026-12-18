@@ -1,0 +1,13 @@
+{% extends "admin/change_form.html" %}
+{% block field_sets %}
+<nav class="product-quick-nav" aria-label="Secciones del producto">
+  <div class="product-jumps">
+    <a href="#fieldset-0-0-heading">Datos</a>
+    <a href="#fieldset-0-1-heading">Publicación</a>
+    <a href="#images-group">Fotos</a>
+    <a href="#variants-group">Precios</a>
+  </div>
+  {% if has_change_permission or add %}<button type="submit" name="_save" value="Guardar" class="product-quick-save">Guardar</button>{% endif %}
+</nav>
+{{ block.super }}
+{% endblock %}

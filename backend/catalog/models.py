@@ -123,6 +123,7 @@ class ProductImage(models.Model):
     position = models.PositiveIntegerField("orden", default=0, help_text="La foto con el número más bajo será la portada.")
     is_active = models.BooleanField("visible", default=True)
     data = models.BinaryField(editable=False)
+    preview_data = models.BinaryField(editable=False, default=bytes)
     sha256 = models.CharField(max_length=64, editable=False)
     width = models.PositiveIntegerField(editable=False)
     height = models.PositiveIntegerField(editable=False)
