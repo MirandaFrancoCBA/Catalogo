@@ -2,11 +2,12 @@ from django.contrib import admin
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Max, Min, OuterRef, Q, Subquery
 from django.template.response import TemplateResponse
+from django.shortcuts import redirect
 from django.urls import path, reverse
 from django.utils.html import format_html
 
 from .forms import ProductImageForm, ProductImageFormSet, SitePhotoForm, VariantForm
-from .models import Category, Collection, Product, ProductImage, SitePhoto, Variant
+from .models import Category, Collection, Product, ProductImage, SitePhoto, Variant, SiteContent, Notice
 from .site_photos import original_site_photos
 
 admin.site.site_header = "El Laberinto · Administración"
@@ -181,3 +182,39 @@ class SitePhotoAdmin(admin.ModelAdmin):
             **(extra_context or {}),
         }
         return TemplateResponse(request, "catalog/admin/site_photo_gallery.html", context)
+
+
+
+@admin.register(SiteContent)
+class SiteContentAdmin(admin.ModelAdmin):
+    fieldsets = (
+        ("Portada", {"fields": ("announcement", "hero_title", "hero_emphasis", "hero_description")}),
+        ("Catálogo", {"fields": ("catalog_title", "catalog_description")}),
+        ("Mayoristas", {"fields": ("wholesale_title", "wholesale_description")}),
+        ("Visitas y horarios", {"fields": ("visit_title", "visit_description", "location_text", "opening_hours")}),
+        ("Contacto y redes", {"fields": ("whatsapp", "secondary_phone", "email", "maps_url", "instagram_url", "facebook_url")}),
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied
+        return redirect("admin:catalog_sitecontent_change", 1)
+
+
+@admin.register(Notice)
+class NoticeAdmin(admin.ModelAdmin):
+    list_display = ("title", "is_published", "start_date", "end_date", "position")
+    list_editable = ("is_published", "position")
+    list_filter = ("is_published",)
+    search_fields = ("title", "body")
+    fieldsets = (
+        ("Mensaje", {"fields": ("title", "body")}),
+        ("Publicación", {"fields": ("is_published", "start_date", "end_date", "position"),
+                         "description": "Las fechas son opcionales. Si no hay fecha final, estará visible hasta que la ocultes."}),
+    )

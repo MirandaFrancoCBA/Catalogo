@@ -154,8 +154,9 @@
     ].filter(line => line !== "").join("\n");
   }
 
-  function quoteUrl(cart, details) {
-    return `https://wa.me/5493541527600?text=${encodeURIComponent(quoteMessage(cart, details))}`;
+  function quoteUrl(cart, details, whatsapp = "5493541527600") {
+    if (!/^[1-9][0-9]{7,14}$/.test(whatsapp) || /\s/.test(whatsapp)) throw new Error("Número de WhatsApp inválido");
+    return `https://wa.me/${whatsapp}?text=${encodeURIComponent(quoteMessage(cart, details))}`;
   }
 
   return { PAYMENT_METHODS, options, formatPrice, subtotal, add, restoreCart, changeQuantity, matchingOptions, filterProducts, quoteMessage, quoteUrl };

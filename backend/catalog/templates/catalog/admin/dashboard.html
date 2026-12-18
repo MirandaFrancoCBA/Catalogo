@@ -36,6 +36,18 @@
         <div class="card-actions">{% if perms.catalog.view_collection or perms.catalog.change_collection %}<a class="panel-primary" href="{% url 'admin:catalog_collection_changelist' %}">Ver colecciones</a>{% endif %}{% if perms.catalog.add_collection %}<a class="panel-link" href="{% url 'admin:catalog_collection_add' %}">Agregar colección</a>{% endif %}</div>
       </section>
       {% endif %}
+      {% if perms.catalog.view_sitecontent or perms.catalog.change_sitecontent %}
+      <section class="dashboard-card" data-dashboard-card="site-content">
+        <h2>Textos y contacto</h2><p>Portada, condiciones mayoristas, horarios, WhatsApp y redes.</p>
+        <div class="card-actions"><a class="panel-primary" href="{% url 'admin:catalog_sitecontent_changelist' %}">{% if perms.catalog.change_sitecontent %}Editar página{% else %}Ver contenido{% endif %}</a></div>
+      </section>
+      {% endif %}
+      {% if perms.catalog.view_notice or perms.catalog.change_notice or perms.catalog.add_notice %}
+      <section class="dashboard-card" data-dashboard-card="notices">
+        <h2>Novedades y promociones</h2><p>Publicá mensajes, ofertas y avisos con fechas opcionales.</p>
+        <div class="card-actions">{% if perms.catalog.view_notice or perms.catalog.change_notice %}<a class="panel-primary" href="{% url 'admin:catalog_notice_changelist' %}">Ver novedades</a>{% endif %}{% if perms.catalog.add_notice %}<a class="panel-link" href="{% url 'admin:catalog_notice_add' %}">Agregar novedad</a>{% endif %}</div>
+      </section>
+      {% endif %}
     </div>
     {% endif %}
   {% empty %}

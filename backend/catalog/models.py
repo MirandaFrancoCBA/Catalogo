@@ -1,8 +1,9 @@
 import uuid
 from decimal import Decimal
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator, MaxValueValidator
+from django.core.validators import MinValueValidator, MaxValueValidator, RegexValidator
 from django.db import models
 from django.utils.text import slugify
 
@@ -172,3 +173,83 @@ class CatalogInitialization(models.Model):
 
     key = models.CharField(max_length=64, primary_key=True)
     completed_at = models.DateTimeField(auto_now_add=True)
+
+
+
+class SiteContent(models.Model):
+    """One editable configuration for the public store; the initial copy is seeded once."""
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    announcement = models.CharField("franja superior", max_length=120, default="Fabricación propia · Bialet Massé, Córdoba")
+    hero_title = models.CharField("título de portada", max_length=90, default="Macetas y decoración")
+    hero_emphasis = models.CharField("frase destacada del título", max_length=65, blank=True, default="directo de fábrica.")
+    hero_description = models.CharField("presentación", max_length=400, default="Piezas artesanales para darle vida a tu casa, jardín o negocio. Elegí entre nuestros modelos y terminaciones, consultá precios y coordiná tu visita.")
+    catalog_title = models.CharField("título del catálogo", max_length=80, default="Nuestro catálogo")
+    catalog_description = models.CharField("introducción al catálogo", max_length=240, default="Elegí una pieza para ver sus medidas, terminaciones y precios.")
+    wholesale_title = models.CharField("título de mayoristas", max_length=100, default="Una variedad de piezas para tu negocio.")
+    wholesale_description = models.TextField("condiciones de venta mayorista", max_length=1200, default="Si tenés un vivero, una tienda de decoración o revendés productos, consultanos por modelos, disponibilidad y condiciones mayoristas. Comprá directo de fábrica y coordiná el retiro.")
+    visit_title = models.CharField("título de visitas", max_length=100, default="¿Venís a las sierras? Pasá a visitarnos.")
+    visit_description = models.TextField("información para visitantes", max_length=800, default="Estamos en Bialet Massé, Córdoba. Podés elegir los productos desde el catálogo, confirmar disponibilidad y retirarlos personalmente en el local.")
+    location_text = models.CharField("ubicación que se muestra", max_length=180, default="Bialet Massé, Córdoba, Argentina")
+    opening_hours = models.TextField("horarios de atención", max_length=400, blank=True, default="", help_text="Un horario por línea. Si lo dejás vacío, seguirá apareciendo el botón para consultar horarios.")
+    whatsapp = models.CharField("WhatsApp principal", max_length=15, default="5493541527600",
+        validators=[RegexValidator(r"^[1-9][0-9]{7,14}\Z", "Ingresá entre 8 y 15 dígitos con código de país, sin +, espacios ni guiones.")],
+        help_text="Todas las consultas del carrito y los enlaces de WhatsApp usarán este número. Ejemplo: 5493541527600.")
+    secondary_phone = models.CharField("teléfono secundario", max_length=15, blank=True, default="5493804682803",
+        validators=[RegexValidator(r"^[1-9][0-9]{7,14}\Z", "Ingresá entre 8 y 15 dígitos con código de país, sin +, espacios ni guiones.")])
+    email = models.EmailField("correo de contacto", default="laberintobialet@gmail.com")
+    maps_url = models.URLField("enlace de Google Maps", max_length=500, default="https://maps.app.goo.gl/BGNhnpkbM5bbHUBv5")
+    instagram_url = models.URLField("enlace de Instagram", max_length=500, default="https://www.instagram.com/laberintobialet/")
+    facebook_url = models.URLField("enlace de Facebook", max_length=500, default="https://www.facebook.com/alfareriaellaberinto")
+    updated_at = models.DateTimeField("última modificación", auto_now=True)
+
+    class Meta:
+        verbose_name = "contenido de la página"
+        verbose_name_plural = "contenido de la página"
+        constraints = [models.CheckConstraint(condition=models.Q(id=1), name="single_site_content")]
+
+    def __str__(self):
+        return "Textos, horarios y contacto"
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        destinations = {
+            "maps_url": {"maps.app.goo.gl", "goo.gl", "maps.google.com", "www.google.com", "google.com"},
+            "instagram_url": {"instagram.com", "www.instagram.com"},
+            "facebook_url": {"facebook.com", "www.facebook.com", "m.facebook.com", "fb.com", "www.fb.com"},
+        }
+        for field, hosts in destinations.items():
+            try:
+                parsed = urlsplit(getattr(self, field))
+                if parsed.scheme != "https" or parsed.hostname not in hosts or parsed.username is not None or parsed.password is not None or parsed.port not in (None, 443):
+                    errors[field] = "Ingresá un enlace HTTPS de la plataforma indicada."
+            except (TypeError, ValueError):
+                errors[field] = "Ingresá un enlace válido."
+        if errors:
+            raise ValidationError(errors)
+
+
+class Notice(models.Model):
+    title = models.CharField("título", max_length=120)
+    body = models.TextField("mensaje", max_length=1200)
+    is_published = models.BooleanField("publicar", default=False, help_text="Desmarcá para ocultar la novedad sin borrarla.")
+    start_date = models.DateField("visible desde", null=True, blank=True)
+    end_date = models.DateField("visible hasta (inclusive)", null=True, blank=True)
+    position = models.PositiveIntegerField("orden", default=0)
+
+    class Meta:
+        verbose_name = "novedad o promoción"
+        verbose_name_plural = "novedades y promociones"
+        ordering = ("position", "-pk")
+        constraints = [models.CheckConstraint(
+            condition=models.Q(start_date__isnull=True) | models.Q(end_date__isnull=True) | models.Q(start_date__lte=models.F("end_date")),
+            name="notice_valid_dates",
+        )]
+
+    def __str__(self):
+        return self.title
+
+    def clean(self):
+        super().clean()
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValidationError({"end_date": "La fecha final no puede ser anterior al inicio."})

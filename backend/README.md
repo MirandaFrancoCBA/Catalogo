@@ -26,7 +26,7 @@ En Linux/macOS: activar `.venv/bin/activate` y usar `export DJANGO_DEBUG=1`.
 - Administración: http://127.0.0.1:8000/admin/
 - Catálogo público: http://127.0.0.1:8000/api/catalogo/
 
-En la web dinámica, el catálogo se lee exclusivamente de la base de datos; la versión GitHub Pages conserva el JSON como respaldo hasta el cambio de hosting.
+En la web dinámica, el catálogo se lee exclusivamente de la base de datos; la versión GitHub Pages conserva el JSON como respaldo como respaldo estático sin sincronización con los cambios del administrador.
 
 ## Guía para la administración
 
@@ -36,6 +36,9 @@ En la web dinámica, el catálogo se lee exclusivamente de la base de datos; la 
 4. En **Variantes**, indicá medida, terminación, precio minorista y, cuando esté definido, precio mayorista.
 5. Guardá. Marcá «Publicado» cuando tenga fotos y variantes activas.
 6. En **Fotos de la página** abrí la galería. Se muestran las siete ubicaciones y las imágenes que actualmente están en la página pública. Elegí «Reemplazar foto» o «Cambiar foto» y subí la imagen nueva. No hay que editar el HTML. Si se deshabilita, se utiliza la imagen original.
+
+7. En **Textos y contacto** modificá la portada, la descripción del catálogo, las condiciones mayoristas, la información de visitas, los horarios, los teléfonos y las redes. Guardá y recargá la página pública. El WhatsApp principal requiere código internacional sin signos; todos los enlaces y las consultas preparadas desde el carrito usan ese número. Los horarios pueden quedar vacíos. Los pagos y el retiro en el local siguen fijos.
+8. En **Novedades y promociones** creá un mensaje, elegí si publicarlo y, opcionalmente, las fechas de inicio y final. La fecha final es inclusive según la hora local de Córdoba. Las novedades no se muestran si están en borrador, todavía no comenzaron o ya vencieron. No se altera ningún precio del catálogo al publicar un aviso.
 
 Los archivos JPG, PNG y WebP de hasta 8 MB se validan y re-encodan a WebP de hasta 1600 px; se descarta EXIF y se previenen duplicados dentro de un producto. No se requiere editar manualmente el JSON. Las fotografías se almacenan como binarios optimizados en PostgreSQL para no depender del disco efímero del servidor. Para este catálogo pequeño evita otro servicio de almacenamiento; reevaluar almacenamiento de objetos al crecer.
 
@@ -76,7 +79,7 @@ Servicio web Python, raíz del repositorio (no seleccionar solo `backend/`, pues
 - Start: `bash backend/start.sh`
 - Health check: `/healthz/`
 
-El script aplica migraciones y registra la carga inicial en PostgreSQL; los sucesivos despliegues no restauran productos borrados, ni alteran fotos o precios. No usar el comando de importación manual para las actualizaciones habituales. Render informa el hostname mediante `RENDER_EXTERNAL_HOSTNAME`; para dominios propios, configurar también los hosts y orígenes de confianza.
+El script aplica migraciones y registra la carga inicial en PostgreSQL. La migración de contenido crea una configuración única con los textos originales, sin sobrescribir las ediciones posteriores; los sucesivos despliegues no restauran productos borrados, ni alteran fotos o precios. No usar el comando de importación manual para las actualizaciones habituales. Render informa el hostname mediante `RENDER_EXTERNAL_HOSTNAME`; para dominios propios, configurar también los hosts y orígenes de confianza.
 
 Para el primer acceso, configurar en **Environment** de Render `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL` (opcional) y `DJANGO_SUPERUSER_PASSWORD` con una contraseña fuerte elegida por el dueño. Guardar y desplegar, entrar en `/admin/` y eliminar estas tres variables después de verificar el acceso. La inicialización no cambia contraseñas existentes. No compartir la contraseña por chat ni guardarla en el repositorio.
 

@@ -9,6 +9,7 @@ from django.views.decorators.cache import never_cache, cache_control
 from django.views.decorators.http import require_safe
 
 from .models import Collection, Product, ProductImage, SitePhoto, Variant
+from .site_content import render_site_content
 
 
 @require_safe
@@ -107,6 +108,7 @@ FRONTEND_ASSETS = {"style.css", "responsive.css", "script.js", "catalog-core.js"
 
 
 @require_safe
+@never_cache
 def public_home(request):
     # One HTML source is shared with the existing GitHub Pages fallback.
     # Only the Django version activates the database-backed catalog.
@@ -115,7 +117,7 @@ def public_home(request):
     # Canonical, Open Graph and LocalBusiness URLs must refer to the dynamic site.
     # Django validates the request host and recognizes HTTPS behind Render's proxy.
     html = html.replace("https://mirandafrancocba.github.io/Catalogo/", request.build_absolute_uri("/"))
-    return HttpResponse(html, content_type="text/html; charset=utf-8")
+    return HttpResponse(render_site_content(html), content_type="text/html; charset=utf-8")
 
 
 @require_safe

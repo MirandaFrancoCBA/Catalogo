@@ -203,3 +203,13 @@ test("collections and featured products are filterable without changing ordinary
   assert.deepEqual(core.filterProducts([maceta, commercial], {featured:true}), [commercial]);
   assert.deepEqual(core.filterProducts([maceta, commercial], {collection:"missing"}), []);
 });
+
+test("quote destination uses the configured WhatsApp and rejects injected URLs", () => {
+  const cart = core.add([], products, maceta.id, raw.key);
+  const destination = new URL(core.quoteUrl(cart, {}, "5491112345678"));
+  assert.equal(destination.origin, "https://wa.me");
+  assert.equal(destination.pathname, "/5491112345678");
+  for (const number of ["", "54912345678?text=bad", "https://example.com", "549123456789\n", "+5491112345678"]) {
+    assert.throws(() => core.quoteUrl(cart, {}, number), /WhatsApp inválido/);
+  }
+});

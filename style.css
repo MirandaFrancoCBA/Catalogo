@@ -185,3 +185,13 @@ textarea { resize: vertical; min-height: 85px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Optional announcements and owner-editable copy. */
+.site-notices { padding-bottom: 45px; }
+.site-notices h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); margin-bottom: 18px; }
+.notice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.notice-card { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--terra); border-radius: 5px; padding: 19px 22px; overflow-wrap: anywhere; }
+.notice-card h3 { font-family: var(--serif); font-size: 1.33rem; line-height: 1.25; margin-bottom: 7px; }
+.notice-card p, .editable-copy, .opening-hours { white-space: pre-line; overflow-wrap: anywhere; }
+.site-header .announcement, .hero h1, .section-heading h2, .wholesale-copy h2, .visit-copy h2, .visit-details dd { overflow-wrap: anywhere; }
+.footer-grid a { overflow-wrap: anywhere; }
