@@ -106,8 +106,12 @@ textarea { resize: vertical; min-height: 85px; }
 .grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 5px; overflow: hidden; display: flex; flex-direction: column; opacity: 0; transform: translateY(6px); transition: opacity .22s, transform .22s; }
 .card.show { opacity: 1; transform: translateY(0); }
-.card-img-button { border: none; background: var(--muted-surface); display: block; padding: 0; width: 100%; }
-.card-img { width: 100%; aspect-ratio: 1/1; object-fit: cover; }
+.card-img-button { position: relative; border: none; background: var(--muted-surface); display: block; padding: 0; width: 100%; }
+.card-img { width: 100%; aspect-ratio: 1/1; object-fit: contain; background: var(--muted-surface); }
+.card-photo-count, .gallery-count { position: absolute; bottom: 8px; right: 8px; background: #232820dd; color: #fff; border-radius: 4px; padding: 3px 8px; font-size: .72rem; font-weight: 600; pointer-events: none; }
+.gallery-count { left: 50%; right: auto; transform: translateX(-50%); white-space: nowrap; }
+.modal-meta { margin-bottom: 8px; color: var(--terra); font-size: .82rem; overflow-wrap: anywhere; }
+
 .card-body { padding: 15px; display: flex; flex: 1; flex-direction: column; }
 .card-body h3 { font-family: var(--serif); font-size: 1.32rem; font-weight: 400; line-height: 1.15; letter-spacing: -.025em; margin-bottom: 7px; }
 .card-meta { font-size: .8rem; margin-bottom: 10px; min-height: 1.3rem; }
@@ -172,7 +176,7 @@ textarea { resize: vertical; min-height: 85px; }
 .modal-thumbs { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; }
 .modal-thumbs button { border: 2px solid transparent; background: transparent; padding: 2px; border-radius: 4px; flex-shrink: 0; }
 .modal-thumbs button.active { border-color: var(--terra); }
-.modal-thumbs img { width: 54px; height: 54px; object-fit: cover; border-radius: 2px; }
+.modal-thumbs img { width: 54px; height: 54px; object-fit: contain; background: var(--muted-surface); border-radius: 2px; }
 .modal-info { min-width: 0; padding-top: 10px; }
 .modal-info h2 { padding-right: 25px; font-size: 2rem; margin-bottom: 8px; }
 .modal-info h3 { margin-top: 20px; font-size: 1rem; }

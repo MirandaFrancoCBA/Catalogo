@@ -31,7 +31,7 @@ En la web dinámica, el catálogo se lee exclusivamente de la base de datos; la 
 ## Guía para la administración
 
 1. Entrá al panel y elegí **Productos**. El listado muestra la foto de portada y el rango de precios minoristas.
-2. Elegí el producto o creá uno nuevo. Administrá categoría, colección, modelo y descripción.
+2. Elegí el producto o creá uno nuevo. Administrá categoría, colección, modelo y descripción. La barra de navegación permite saltar directamente a Datos, Publicación, Fotos o Precios y guardar sin desplazarte hasta el final.
 3. En **Fotos**, seleccioná un archivo en «Subir o reemplazar foto». Podés agregar filas para más fotos, sustituir una existente o desmarcar «visible». Antes de guardar podés ver una vista previa en el navegador. La foto visible de menor orden queda como portada.
 4. En **Variantes**, indicá medida, terminación, precio minorista y, cuando esté definido, precio mayorista.
 5. Guardá. Marcá «Publicado» cuando tenga fotos y variantes activas.
@@ -40,7 +40,7 @@ En la web dinámica, el catálogo se lee exclusivamente de la base de datos; la 
 7. En **Textos y contacto** modificá la portada, la descripción del catálogo, las condiciones mayoristas, la información de visitas, los horarios, los teléfonos y las redes. Guardá y recargá la página pública. El WhatsApp principal requiere código internacional sin signos; todos los enlaces y las consultas preparadas desde el carrito usan ese número. Los horarios pueden quedar vacíos. Los pagos y el retiro en el local siguen fijos.
 8. En **Novedades y promociones** creá un mensaje, elegí si publicarlo y, opcionalmente, las fechas de inicio y final. La fecha final es inclusive según la hora local de Córdoba. Las novedades no se muestran si están en borrador, todavía no comenzaron o ya vencieron. No se altera ningún precio del catálogo al publicar un aviso.
 
-Los archivos JPG, PNG y WebP de hasta 8 MB se validan y re-encodan a WebP de hasta 1600 px; se descarta EXIF y se previenen duplicados dentro de un producto. No se requiere editar manualmente el JSON. Las fotografías se almacenan como binarios optimizados en PostgreSQL para no depender del disco efímero del servidor. Para este catálogo pequeño evita otro servicio de almacenamiento; reevaluar almacenamiento de objetos al crecer.
+Los archivos JPG, PNG y WebP de hasta 8 MB se validan y re-encodan a WebP de hasta 1600 px; se descarta EXIF y se previenen duplicados dentro de un producto. No se requiere editar manualmente el JSON. Cada foto de producto tiene también una miniatura WebP de hasta 520 px para las tarjetas y vistas previas. La galería abre la foto de hasta 1600 px solo cuando se selecciona. Las miniaturas existentes se generan mediante una migración sin alterar los originales. Las fotos personalizadas de la página se seleccionan desde Django antes de cargar el HTML. Las fotografías se almacenan como binarios optimizados en PostgreSQL para no depender del disco efímero del servidor. Para este catálogo pequeño evita otro servicio de almacenamiento; reevaluar almacenamiento de objetos al crecer.
 
 Crear cuentas individuales de personal (staff) y asignar el grupo **Editores del catálogo** mediante la cuenta administradora. Ese rol no tiene permiso para administrar usuarios ni grupos. No compartir credenciales de superusuario.
 

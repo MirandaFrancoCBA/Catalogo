@@ -9,7 +9,7 @@ Catálogo comercial de El Laberinto, Bialet Massé, Córdoba. Presenta macetas, 
 ## Cómo funciona
 
 - Página institucional con navegación a catálogo, ventas mayoristas y ubicación del local.
-- Diseño responsive y fotografías de productos existentes, sin dependencias de estilos externas.
+- Diseño responsive y fotografías de productos existentes, sin dependencias de estilos externas. Miniaturas ligeras en tarjetas y galería en mayor resolución al abrir el producto.
 - Metadatos básicos y datos estructurados del local para facilitar su descubrimiento.
 
 - Exploración por nombre, categoría, tipo, terminación, precio y orden.

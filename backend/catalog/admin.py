@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Max, Min, OuterRef, Q, Subquery
@@ -68,7 +69,7 @@ class ProductImageInline(admin.StackedInline):
         return 1 if obj is None else 0
 
     def get_queryset(self, request):
-        return super().get_queryset(request).defer("data")
+        return super().get_queryset(request).defer("data", "preview_data")
 
     @admin.display(description="Vista previa")
     def preview(self, image):
@@ -77,17 +78,23 @@ class ProductImageInline(admin.StackedInline):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
+    change_form_template = "catalog/admin/product_change_form.html"
     list_display = ("name", "thumbnail", "category", "retail_range", "is_published", "featured", "position")
     list_filter = ("category", "is_published", "featured", "collections")
     list_editable = ("is_published", "featured", "position")
     search_fields = ("name", "model_type", "description")
     prepopulated_fields = {"slug": ("name",)}
-    filter_horizontal = ("collections",)
     inlines = (ProductImageInline, VariantInline)
     fieldsets = (
         ("Información del producto", {"fields": ("name", "slug", "category", "collections", "model_type", "material", "description")}),
         ("Publicación", {"fields": ("is_published", "featured", "position")}),
     )
+
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == "collections":
+            kwargs["widget"] = forms.CheckboxSelectMultiple
+            kwargs["help_text"] = "Marcá las colecciones que correspondan. Podés crear más desde el panel."
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
 
     def get_queryset(self, request):
         cover = ProductImage.objects.filter(product_id=OuterRef("pk"), is_active=True).order_by("position", "pk")
@@ -103,7 +110,7 @@ class ProductAdmin(admin.ModelAdmin):
     def thumbnail(self, product):
         if product.cover_id:
             return format_html('<img class="product-thumb" src="{}" alt="{}" width="60" height="60" loading="lazy">',
-                               reverse("admin-photo", args=[product.cover_id]), product.name)
+                               reverse("admin-photo", args=[product.cover_id]) + "?preview=1", product.name)
         return "Sin foto"
 
     @admin.display(description="Precios minoristas", ordering="min_retail")

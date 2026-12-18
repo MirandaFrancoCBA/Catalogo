@@ -42,7 +42,12 @@ async function run() {
       if (externalBase) {
         assert.ok(requests.some(url => url.endsWith("/api/catalogo/")), "database catalog requested");
         assert.ok(!requests.some(url => url.endsWith("/data/productos.json")), "dynamic site must not read legacy JSON");
-        assert.ok(await page.locator("#catalogo article img").first().getAttribute("src").then(src => src.startsWith("/fotos/")));
+        const cover = page.locator("#catalogo article img").first();
+        assert.match(await cover.getAttribute("src"), /^\/fotos\/.+\/mini-v1\.webp$/);
+        await cover.scrollIntoViewIfNeeded();
+        await cover.evaluate(img => img.decode());
+        assert.ok(!requests.some(url => /\/fotos\/\d+\/[a-f0-9]+\.webp$/.test(url)), "full product photos must not load before opening the gallery");
+        assert.ok(!requests.some(url => url.endsWith("/api/fotos-del-sitio/")), "site photos are selected in the HTML");
       }
       assert.equal(await page.locator(".hero-image img").evaluate(img => img.complete && img.naturalWidth > 0), true);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "horizontal overflow");
@@ -54,6 +59,16 @@ async function run() {
       assert.equal(await page.locator("#catalogo article").count(), 1);
       await page.getByRole("button", {name:"Ver medidas y precios"}).click();
       assert.equal(await page.locator("#main-content").evaluate(el=>el.inert), true);
+      if (externalBase) {
+        assert.match(await page.locator("#modal-img").getAttribute("src"), /^\/fotos\/\d+\/[a-f0-9]+\.webp$/);
+        assert.match(await page.locator("#modal-thumbs img").first().getAttribute("src"), /mini-v1\.webp$/);
+      }
+      if (await page.locator("#modal-thumbs button").count() > 1) {
+        assert.match(await page.locator("#gallery-count").textContent(), /de/);
+        await page.locator("#modal-thumbs button").nth(1).click();
+        assert.equal(await page.locator("#modal-thumbs button").nth(1).getAttribute("aria-pressed"), "true");
+        await page.locator("#modal-close").focus();
+      }
       assert.equal(await page.locator("#modal-close").evaluate(el => document.activeElement === el), true);
       await page.keyboard.press("Shift+Tab");
       assert.equal(await page.locator("#modal-ir-carrito").evaluate(el => document.activeElement === el), true);

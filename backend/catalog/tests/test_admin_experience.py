@@ -84,3 +84,6 @@ class AdminExperienceTests(TestCase):
         self.assertContains(change, "data-photo-preview")
         self.assertContains(change, "data-catalog-photo-upload")
         self.assertContains(change, 'inputmode="numeric"')
+        self.assertContains(change, 'class="product-quick-nav"')
+        self.assertContains(change, 'href="#variants-group"')
+        self.assertContains(page, '?preview=1')

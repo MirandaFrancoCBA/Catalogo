@@ -181,21 +181,15 @@ function photoAlt(product, index) {
   return product.fotos?.[index]?.alt || product.nombre;
 }
 
-async function loadSiteImages() {
-  const api = document.querySelector('meta[name="site-images-api"]')?.content;
-  if (!api) return;
-  try {
-    const response = await fetch(api);
-    if (!response.ok) return;
-    const photos = await response.json();
-    document.querySelectorAll("[data-site-image]").forEach(img => {
-      const choice = photos[img.dataset.siteImage];
-      if (choice && typeof choice.url === "string" && choice.url.startsWith("/fotos-del-sitio/")) {
-        img.src = choice.url;
-        img.alt = choice.alt || img.alt;
-      }
-    });
-  } catch { /* The original site image remains visible if the API is unavailable. */ }
+function setPreview(img, product, index) {
+  const full = photoUrl(product.imagenes[index]);
+  const preview = product.fotos?.[index]?.preview_url;
+  if (typeof preview === "string" && preview.startsWith("/fotos/")) {
+    img.addEventListener("error", () => { img.src = full; }, {once:true});
+    img.src = preview;
+  } else {
+    img.src = full;
+  }
 }
 
 function renderProducts(list, filters) {
@@ -214,11 +208,12 @@ function renderProducts(list, filters) {
     image.loading = "lazy";
     image.decoding = "async";
     const imageChoice = Array.isArray(product.opciones) || filters.finish === "Crudo" ? 0 : product.categoria === "macetas" && product.imagenes.length > 1 ? 1 : 0;
-    image.src = photoUrl(product.imagenes[imageChoice]);
+    setPreview(image, product, imageChoice);
     image.alt = photoAlt(product, imageChoice);
     image.className = "card-img";
-    const imageButton = button("", () => openProduct(product, imageChoice), "card-img-button", `Ver fotos de ${product.nombre}`);
+    const imageButton = button("", () => openProduct(product, imageChoice), "card-img-button", `Ver fotos de ${product.nombre} (${product.imagenes.length})`);
     imageButton.append(image);
+    if (product.imagenes.length > 1) imageButton.append(node("span", `${product.imagenes.length} fotos`, "card-photo-count"));
     const body = node("div", null, "card-body");
     const prices = core.matchingOptions(product, filters).map(o => o.price);
     const knownPrices = prices.filter(Number.isFinite);
@@ -282,7 +277,12 @@ function updateImage() {
   const images = activeProduct.imagenes;
   byId("modal-img").src = photoUrl(images[imageIndex]);
   byId("modal-img").alt = photoAlt(activeProduct, imageIndex);
-  [...byId("modal-thumbs").children].forEach((thumb, i) => thumb.classList.toggle("active", i === imageIndex));
+  byId("gallery-count").textContent = `${imageIndex + 1} de ${images.length}`;
+  byId("gallery-count").hidden = images.length <= 1;
+  [...byId("modal-thumbs").children].forEach((thumb, i) => {
+    thumb.classList.toggle("active", i === imageIndex);
+    thumb.setAttribute("aria-pressed", String(i === imageIndex));
+  });
 }
 
 function openProduct(product, initialImage = 0) {
@@ -291,12 +291,17 @@ function openProduct(product, initialImage = 0) {
   imageIndex = initialImage;
   byId("modal-nombre").textContent = product.nombre;
   byId("modal-descripcion").textContent = product.descripcion || "";
+  const details = [product.material, ...(product.colecciones || []).map(c => c.nombre)].filter(Boolean);
+  byId("modal-meta").textContent = details.join(" · ");
+  byId("modal-meta").hidden = !details.length;
   const thumbs = byId("modal-thumbs");
   thumbs.replaceChildren();
   product.imagenes.forEach((image, index) => {
     const thumb = button("", () => { imageIndex = index; updateImage(); }, "", `Ver foto ${index + 1}`);
     const img = node("img");
-    img.src = photoUrl(image);
+    img.loading = "lazy";
+    img.decoding = "async";
+    setPreview(img, product, index);
     img.alt = "";
     thumb.append(img);
     thumbs.append(thumb);
@@ -352,7 +357,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.querySelectorAll("[data-mode-choice], [data-catalog-mode]").forEach(control => {
     control.addEventListener("click", () => switchMode(control.dataset.modeChoice || control.dataset.catalogMode));
   });
-  loadSiteImages();
   byId("btn-carrito-toggle").addEventListener("click", () => toggleCart(!byId("carrito-lateral").classList.contains("open")));
   byId("cart-backdrop").addEventListener("click", () => toggleCart(false));
   byId("modal-ir-carrito").addEventListener("click", () => toggleCart(true));

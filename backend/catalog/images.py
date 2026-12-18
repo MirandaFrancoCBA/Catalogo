@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 MAX_INPUT_BYTES = 8 * 1024 * 1024
 MAX_PIXELS = 25_000_000
 MAX_EDGE = 1600
+PREVIEW_EDGE = 520
 MAX_OUTPUT_BYTES = 2 * 1024 * 1024
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 
@@ -18,6 +19,18 @@ class OptimizedPhoto:
     sha256: str
     width: int
     height: int
+
+
+def make_preview_v1(data):
+    """Stable 520px card derivative of an already validated full WebP photo."""
+    data = bytes(data)
+    with Image.open(BytesIO(data)) as image:
+        if max(image.size) <= PREVIEW_EDGE:
+            return data
+        image.thumbnail((PREVIEW_EDGE, PREVIEW_EDGE), Image.Resampling.LANCZOS)
+        output = BytesIO()
+        image.save(output, format="WEBP", quality=76, method=4)
+        return output.getvalue()
 
 
 def optimize_image(upload):
