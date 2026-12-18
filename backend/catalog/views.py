@@ -2,13 +2,15 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
-from django.db.models import Prefetch
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
+from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils.html import json_script
 from django.views.decorators.cache import never_cache, cache_control
 from django.views.decorators.http import require_safe
 
-from .models import Collection, Product, ProductImage, SitePhoto, Variant
+from .models import ProductImage, SitePhoto
+from .public_products import catalog_payload, catalog_products, price_text
 from .site_content import render_site_content
 from .site_photos import render_site_photos
 
@@ -21,52 +23,9 @@ def health(request):
 @require_safe
 @cache_control(public=True, max_age=60)
 def public_catalog(request):
-    products = Product.objects.filter(is_published=True, category__is_active=True).select_related("category").prefetch_related(
-        Prefetch("variants", queryset=Variant.objects.filter(is_active=True), to_attr="public_variants"),
-        Prefetch("images", queryset=ProductImage.objects.filter(is_active=True).defer("data", "preview_data"), to_attr="public_images"),
-        Prefetch("collections", queryset=Collection.objects.filter(is_active=True), to_attr="public_collections"),
-    )
-    result = []
-    for product in products:
-        if not product.public_variants or not product.public_images:
-            continue
-        photos = [
-            {
-                "url": reverse("product-photo", args=[image.id, image.sha256]),
-                "preview_url": reverse("product-preview", args=[image.id, image.sha256]),
-                "alt": image.alt_text or product.name,
-                "width": image.width,
-                "height": image.height,
-            }
-            for image in product.public_images
-        ]
-        variants = [
-            {
-                "key": variant.key,
-                "label": variant.display_label,
-                "finish": variant.get_finish_display() if variant.finish != Variant.Finish.OTHER else "",
-                "size_cm": float(variant.size_cm) if variant.size_cm is not None else None,
-                "price": variant.retail_price,
-                "wholesale_price": variant.wholesale_price,
-            }
-            for variant in product.public_variants
-        ]
-        result.append({
-            "id": product.id,
-            "nombre": product.name,
-            "slug": product.slug,
-            "categoria": product.category.slug,
-            "categoria_nombre": product.category.name,
-            "tipo": product.type_slug,
-            "material": product.material,
-            "descripcion": product.description,
-            "colecciones": [{"slug": c.slug, "nombre": c.name} for c in product.public_collections],
-            "imagenes": [photo["url"] for photo in photos],
-            "fotos": photos,
-            "opciones": variants,
-            "destacado": product.featured,
-        })
-    return JsonResponse(result, safe=False, json_dumps_params={"ensure_ascii": False})
+    response = JsonResponse(catalog_payload(catalog_products()), safe=False, json_dumps_params={"ensure_ascii": False})
+    response["X-Robots-Tag"] = "noindex"
+    return response
 
 
 def image_bytes_response(data, digest):
@@ -141,8 +100,18 @@ def public_home(request):
     html = html.replace('<head>', '<head>\n  <meta name="catalog-api" content="/api/catalogo/">', 1)
     # Canonical, Open Graph and LocalBusiness URLs must refer to the dynamic site.
     # Django validates the request host and recognizes HTTPS behind Render's proxy.
-    html = html.replace("https://mirandafrancocba.github.io/Catalogo/", request.build_absolute_uri("/"))
-    return HttpResponse(render_site_content(render_site_photos(html)), content_type="text/html; charset=utf-8")
+    html = html.replace("https://el-laberinto-lvar.onrender.com/", request.build_absolute_uri("/"))
+    # The initial HTML exposes real detail links even before JS or if it fails.
+    entries = catalog_payload(catalog_products())
+    cards_entries = [{**entry, "min_price": price_text(min(option["price"] for option in entry["opciones"]))}
+                     for entry in entries]
+    cards = render_to_string("catalog/public_cards.html", {"products": cards_entries})
+    html = html.replace("</body>", str(json_script(entries, "catalog-initial-data")) + "\n</body>", 1)
+    html = html.replace('<section id="catalogo" class="grid" aria-label="Productos"></section>',
+                        '<section id="catalogo" class="grid" aria-label="Productos">' + cards + '</section>', 1)
+    html = html.replace("Cargando catálogo…", f"{len(entries)} producto" + ("s" if len(entries) != 1 else ""), 1)
+    html = html.replace("Activá JavaScript para explorar el catálogo.", "Podés abrir las fichas de los productos o activar JavaScript para usar los filtros y el carrito.", 1)
+    return HttpResponse(render_site_content(render_site_photos(html, request)), content_type="text/html; charset=utf-8")
 
 
 @require_safe
@@ -166,10 +135,12 @@ def original_photo(request, filename):
 @require_safe
 @cache_control(public=True, max_age=60)
 def public_site_images(request):
-    return JsonResponse({
+    response = JsonResponse({
         photo.slot: {"url": reverse("site-photo", args=[photo.pk, photo.sha256]), "alt": photo.alt_text}
         for photo in SitePhoto.objects.filter(is_active=True).defer("data")
     }, json_dumps_params={"ensure_ascii": False})
+    response["X-Robots-Tag"] = "noindex"
+    return response
 
 
 @require_safe

@@ -10,7 +10,8 @@ Catálogo comercial de El Laberinto, Bialet Massé, Córdoba. Presenta macetas, 
 
 - Página institucional con navegación a catálogo, ventas mayoristas y ubicación del local.
 - Diseño responsive y fotografías de productos existentes, sin dependencias de estilos externas. Miniaturas ligeras en tarjetas y galería en mayor resolución al abrir el producto.
-- Metadatos básicos y datos estructurados del local para facilitar su descubrimiento.
+- Fichas individuales con URL permanente, títulos, descripciones, Open Graph y datos estructurados; mapa del sitio y robots.txt generados desde el catálogo publicado.
+- El HTML inicial incluye las fichas y los datos del catálogo, de forma que no se necesita una segunda solicitud a la API para comenzar a explorar.
 
 - Exploración por nombre, categoría, tipo, terminación, precio y orden.
 - Galería y selección de variantes con precios específicos y cantidades editables (1 a 999 por variante).
@@ -52,7 +53,7 @@ La CI también ejecuta una prueba del flujo en Chromium con Playwright, en tama�
 - `docs/roadmap.md`: requisitos y plan de evolución.
 - `backend/`: aplicación Django, catálogo en base de datos, API y panel administrativo. Ver [guía del backend](backend/README.md).
 
-Los datos y fotografías existentes son el punto de partida. Revisar precios, medidas y disponibilidad antes de publicitar productos nuevos. La aplicación Django permite actualizarlos sin editar JSON. GitHub Pages sigue sirviendo los datos JSON originales como respaldo; los cambios del administrador se ven en el sitio de producción, no en ese respaldo.
+Los datos y fotografías existentes son el punto de partida. Revisar precios, medidas y disponibilidad antes de publicitar productos nuevos. La aplicación Django permite actualizarlos sin editar JSON. GitHub Pages sigue sirviendo los datos JSON originales como respaldo histórico y declara como canónica la página de producción; los cambios del administrador se ven en el sitio de producción, no en ese respaldo.
 
 ## Licencia
 

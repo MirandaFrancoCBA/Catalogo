@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ product.name }} | El Laberinto · Bialet Massé</title>
+  <meta name="description" content="{{ description_meta }}">
+  <meta name="theme-color" content="#f8f3e9">
+  <link rel="canonical" href="{{ canonical }}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ product.name }} | El Laberinto">
+  <meta property="og:description" content="{{ description_meta }}">
+  <meta property="og:url" content="{{ canonical }}">
+  <meta property="og:image" content="{{ image_url }}">
+  <meta property="og:image:alt" content="{{ photos.0.alt }}">
+  <meta property="og:locale" content="es_AR">
+  <link rel="stylesheet" href="{% url 'frontend-asset' 'style.css' %}?v=seo-1">
+  <link rel="stylesheet" href="{% url 'frontend-asset' 'responsive.css' %}?v=seo-1">
+  <script type="application/ld+json">{{ schema|safe }}</script>
+  <script type="application/ld+json">{{ breadcrumbs|safe }}</script>
+</head>
+<body>
+  <a href="#product-main" class="skip-link">Ir al producto</a>
+  <header class="site-header">
+    <div class="announcement">{{ content.announcement }}</div>
+    <div class="nav-shell">
+      <a class="brand" href="{% url 'home' %}" aria-label="El Laberinto, inicio"><span class="brand-name">El Laberinto<span>.</span></span><span class="brand-caption">ALFARERÍA &amp; DECORACIÓN</span></a>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="{% url 'home' %}#catalogo-seccion">Catálogo</a>
+        <a href="{% url 'home' %}#mayoristas">Mayoristas</a>
+        <a href="{% url 'home' %}#visitanos">Visitanos</a>
+      </nav>
+    </div>
+  </header>
+  <main id="product-main" class="container product-detail">
+    <nav class="detail-breadcrumb" aria-label="Ruta de navegación"><a href="{% url 'home' %}#catalogo-seccion">Catálogo</a><span aria-hidden="true"> / </span><span aria-current="page">{{ product.name }}</span></nav>
+    <div class="detail-heading"><p class="eyebrow">{{ product.category.name }}</p><h1>{{ product.name }}</h1></div>
+    <div class="detail-grid">
+      <section class="detail-gallery" aria-label="Fotografías de {{ product.name }}">
+        {% for photo in photos %}
+        <a href="{{ photo.url }}" class="detail-photo" aria-label="Ver foto {{ forloop.counter }} de {{ product.name }} en tamaño completo">
+          <img src="{% if forloop.first %}{{ photo.url }}{% else %}{{ photo.preview_url }}{% endif %}" alt="{{ photo.alt }}" width="{{ photo.width }}" height="{{ photo.height }}" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+        </a>
+        {% endfor %}
+      </section>
+      <div class="detail-copy">
+        {% if product.description %}<p class="detail-description">{{ product.description }}</p>{% endif %}
+        {% if product.material %}<p><strong>Material:</strong> {{ product.material }}</p>{% endif %}
+        {% if entry.colecciones %}<p><strong>Colecciones:</strong> {% for collection in entry.colecciones %}{{ collection.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+        <h2>Medidas y precios</h2>
+        <p class="detail-note">Valores por unidad en pesos argentinos. Disponibilidad y precio final a confirmar.</p>
+        <table class="detail-prices">
+          <thead><tr><th scope="col">Variante</th><th scope="col">Minorista</th><th scope="col">Mayorista</th></tr></thead>
+          <tbody>{% for option in options %}<tr><th scope="row">{{ option.label }}</th><td>{{ option.retail_text }}</td><td>{{ option.wholesale_text }}</td></tr>{% endfor %}</tbody>
+        </table>
+        <div class="detail-actions">
+          <a class="button button-primary" href="{{ catalog_link }}">Elegir cantidades en el catálogo</a>
+          <a class="button button-text" href="{{ quote }}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
+        </div>
+        <p class="detail-note">Retiro en el local de Bialet Massé, Córdoba · Efectivo o transferencia.</p>
+      </div>
+    </div>
+    <a class="text-link detail-back" href="{% url 'home' %}#catalogo-seccion">Volver al catálogo</a>
+  </main>
+  <footer class="site-footer"><div class="container detail-footer"><a class="brand" href="{% url 'home' %}"><span class="brand-name">El Laberinto<span>.</span></span></a><p>{{ content.location_text }}</p><a href="{{ content.maps_url }}" target="_blank" rel="noopener noreferrer">Cómo llegar</a></div></footer>
+</body>
+</html>

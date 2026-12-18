@@ -21,7 +21,7 @@ Incrementar consultas calificadas y ventas minoristas y mayoristas, evitando res
 | 3 | Modelo de productos, variantes, colección, fotos y precios diferenciados | Desplegada en Django + Neon |
 | 4 | Panel de administración seguro, con persistencia y gestión editorial | Desplegada |
 | 5 | Cotización mayorista, cantidades editables y ajuste masivo de precios con vista previa | Implementada; pendiente definir condiciones comerciales |
-| 6 | SEO local, accesibilidad, rendimiento y pruebas end-to-end | En curso: miniaturas, metadatos y pruebas responsive |
+| 6 | SEO local, accesibilidad, rendimiento y pruebas end-to-end | Fichas permanentes, sitemap, robots, HTML inicial, miniaturas y pruebas responsive; pendiente seguimiento de indexación |
 
 ## Criterios de aceptación para la primera entrega
 

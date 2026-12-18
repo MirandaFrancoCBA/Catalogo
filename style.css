@@ -212,3 +212,39 @@ textarea { resize: vertical; min-height: 85px; }
   .variant-add { gap: 4px; }
   .quantity-input { width: 54px; }
 }
+
+/* Permanent, server-rendered product detail pages. */
+.card-body h3 a:hover, .card-body h3 a:focus-visible { color: var(--terra); text-decoration: underline; }
+.card-body > a.btn-agregar { text-align: center; }
+.product-detail { padding-block: 28px 54px; }
+.detail-breadcrumb { display: flex; flex-wrap: wrap; gap: 8px; font-size: .9rem; color: var(--muted); margin-bottom: 24px; }
+.detail-breadcrumb a, .detail-back { text-decoration: underline; text-underline-offset: 3px; }
+.detail-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: clamp(24px,5vw,60px); align-items: start; }
+.detail-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-width: 0; }
+.detail-photo { display: block; overflow: hidden; background: var(--muted-surface); border-radius: 6px; }
+.detail-photo:first-child { grid-column: 1 / -1; }
+.detail-photo img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.detail-copy { min-width: 0; overflow-wrap: anywhere; }
+.detail-heading { margin-bottom: 24px; }
+.detail-heading h1 { font-size: clamp(2rem,4.5vw,3.6rem); margin: 6px 0 0; overflow-wrap: anywhere; }
+.detail-copy h2 { font-size: 1.7rem; margin-top: 24px; }
+.detail-description { white-space: pre-line; margin-bottom: 12px; }
+.detail-note { font-size: .86rem; margin: 10px 0; }
+.detail-prices { width: 100%; border-collapse: collapse; background: var(--surface); font-size: .86rem; table-layout: fixed; }
+.detail-prices th, .detail-prices td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.detail-prices thead th { background: var(--muted-surface); }
+.detail-prices th:first-child { width: 42%; }
+.detail-prices tbody th { font-weight: 600; }
+.detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 20px; }
+.detail-actions a { max-width: 100%; }
+.detail-back { display: inline-block; margin-top: 35px; }
+.detail-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 15px 30px; }
+.detail-footer p, .detail-footer a { color: var(--footer-ink); }
+@media (max-width: 720px) {
+  .detail-grid { grid-template-columns: 1fr; }
+  .detail-gallery { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .detail-prices th, .detail-prices td { padding: 8px 5px; font-size: .79rem; }
+  .detail-actions { align-items: stretch; flex-direction: column; gap: 5px; }
+}
+
+.modal-detail-link { display: inline-block; font-size: .84rem; text-decoration: underline; text-underline-offset: 3px; margin-block: 4px; }

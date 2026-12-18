@@ -26,7 +26,7 @@ En Linux/macOS: activar `.venv/bin/activate` y usar `export DJANGO_DEBUG=1`.
 - Administración: http://127.0.0.1:8000/admin/
 - Catálogo público: http://127.0.0.1:8000/api/catalogo/
 
-En la web dinámica, el catálogo se lee exclusivamente de la base de datos; la versión GitHub Pages conserva el JSON como respaldo como respaldo estático sin sincronización con los cambios del administrador.
+En la web dinámica, el catálogo se lee exclusivamente de la base de datos; la versión GitHub Pages conserva el JSON como respaldo estático sin sincronización con los cambios del administrador.
 
 ## Guía para la administración
 
@@ -71,7 +71,7 @@ Las copias de seguridad de PostgreSQL incluyen las imágenes. No usar SQLite en 
 DJANGO_DEBUG=1 python manage.py test catalog
 ```
 
-La CI valida SQLite/PostgreSQL y el frontend tanto con el catálogo estático como con la API. Los tests no envían mensajes externos ni realizan pagos.
+La CI valida SQLite/PostgreSQL y el frontend tanto con el catálogo estático como con el HTML y los datos generados por Django. Los tests no envían mensajes externos ni realizan pagos.
 
 ### Despliegue en Render
 
@@ -86,3 +86,11 @@ El script aplica migraciones y registra la carga inicial en PostgreSQL. La migra
 Para el primer acceso, configurar en **Environment** de Render `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL` (opcional) y `DJANGO_SUPERUSER_PASSWORD` con una contraseña fuerte elegida por el dueño. Guardar y desplegar, entrar en `/admin/` y eliminar estas tres variables después de verificar el acceso. La inicialización no cambia contraseñas existentes. No compartir la contraseña por chat ni guardarla en el repositorio.
 
 La prueba de navegador del administrador usa una base temporal y comprueba la galería, las vistas previas locales y el guardado en dimensiones de escritorio y teléfono. Nunca se ejecuta contra producción.
+
+## SEO y catálogo público
+
+- Cada producto visible dispone de una ficha en `/productos/<id>/<slug>/`, con título, descripción, fotos, variantes y precios vigentes. Un cambio del slug redirige permanentemente a la dirección nueva. Los borradores, las categorías ocultas y los productos sin variantes o fotos activas no tienen ficha pública.
+- La página inicial contiene enlaces HTML a las fichas y una copia JSON segura del mismo catálogo, evitando otra consulta al backend. Los filtros y carritos siguen siendo interactivos. La API `/api/catalogo/` se mantiene para integraciones.
+- `/sitemap.xml` enumera la portada y las fichas visibles; `/robots.txt` anuncia ese mapa. El sitemap no declara fechas de modificación imprecisas. El catálogo JSON lleva `X-Robots-Tag: noindex`.
+- La portada mantiene datos LocalBusiness y utiliza la foto configurada como imagen para redes. Las fichas contienen datos ItemPage y BreadcrumbList. No se agrega marcado Product incompleto para resultados enriquecidos: las variantes tienen distintos precios y el local confirma disponibilidad; no se inventan stock, valoraciones ni ofertas.
+- Para pedir indexación, el propietario debe verificar el dominio en Google Search Console y enviar el sitemap. La indexación y los resultados enriquecidos no están garantizados. Completar horario, descripción real, fotos y perfil de Google Business ayuda al mantenimiento editorial.

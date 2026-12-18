@@ -62,7 +62,7 @@ async function verify() {
         const publicRequests = [];
         page.on("request", req => publicRequests.push(req.url()));
         await page.goto(base + "/");
-        await page.locator("#catalogo article").first().waitFor();
+        await page.locator("#catalogo article button.btn-agregar").first().waitFor();
         assert.match(await page.locator(".hero-image img").getAttribute("src"), /^\/fotos-del-sitio\//);
         assert.ok(!publicRequests.some(url => url.includes("/img/IMG_6113-scaled.jpg")), "custom hero must not load original photo");
         assert.ok(!publicRequests.some(url => url.endsWith("/api/fotos-del-sitio/")));

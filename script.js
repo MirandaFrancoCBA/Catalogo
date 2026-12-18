@@ -239,6 +239,10 @@ function setPreview(img, product, index) {
   }
 }
 
+function productDetailUrl(product) {
+  return typeof product.url === "string" && /^\/productos\/\d+\/[a-zA-Z0-9_-]+\/$/.test(product.url) ? product.url : null;
+}
+
 function renderProducts(list, filters) {
   const container = byId("catalogo");
   container.replaceChildren();
@@ -269,7 +273,16 @@ function renderProducts(list, filters) {
       ? "Desde · otras opciones a consultar" : knownPrices.length > 1 ? "Desde" : "Precio de la opción";
     price.append(node("small", label), node("span", core.formatPrice(knownPrices.length ? Math.min(...knownPrices) : null)));
     if (product.destacado === true) body.append(node("p", "Destacado", "featured-label"));
-    body.append(node("h3", product.nombre), node("p", productDetails(product), "card-meta"));
+    const heading = node("h3");
+    const detailUrl = productDetailUrl(product);
+    if (detailUrl) {
+      const link = node("a", product.nombre);
+      link.href = detailUrl;
+      heading.append(link);
+    } else {
+      heading.textContent = product.nombre;
+    }
+    body.append(heading, node("p", productDetails(product), "card-meta"));
     if (product.colecciones?.length) body.append(node("p", product.colecciones.map(c => c.nombre).join(" · "), "card-collection"));
     body.append(price,
       button("Ver medidas y precios", () => openProduct(product, imageChoice), "btn-agregar"));
@@ -338,6 +351,11 @@ function openProduct(product, initialImage = 0) {
   imageIndex = initialImage;
   byId("modal-nombre").textContent = product.nombre;
   byId("modal-descripcion").textContent = product.descripcion || "";
+  const detailLink = byId("modal-detail-link");
+  const detailUrl = productDetailUrl(product);
+  detailLink.hidden = !detailUrl;
+  if (detailUrl) detailLink.href = detailUrl;
+  else detailLink.removeAttribute("href");
   const details = [product.material, ...(product.colecciones || []).map(c => c.nombre)].filter(Boolean);
   byId("modal-meta").textContent = details.join(" · ");
   byId("modal-meta").hidden = !details.length;
@@ -440,16 +458,24 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (activeProduct) closeProduct();
       else if (byId("carrito-lateral").classList.contains("open")) toggleCart(false);
     }
-    if (activeProduct && event.key === "ArrowLeft") moveImage(-1);
-    if (activeProduct && event.key === "ArrowRight") moveImage(1);
+    // Arrow keys must remain available to number fields, selects and other inputs.
+    if (activeProduct && event.target instanceof Element && !event.target.matches("input, select, textarea, [contenteditable]")) {
+      if (event.key === "ArrowLeft") moveImage(-1);
+      if (event.key === "ArrowRight") moveImage(1);
+    }
   });
   renderCart();
 
   try {
-    const endpoint = document.querySelector('meta[name="catalog-api"]')?.content || "data/productos.json";
-    const response = await fetch(endpoint);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    products = await response.json();
+    const initial = document.getElementById("catalog-initial-data");
+    if (initial) {
+      products = JSON.parse(initial.textContent);
+    } else {
+      const endpoint = document.querySelector('meta[name="catalog-api"]')?.content || "data/productos.json";
+      const response = await fetch(endpoint);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      products = await response.json();
+    }
     if (!Array.isArray(products)) throw new Error("Catálogo inválido");
     cart = core.restoreCart(stored(cartKey(catalogMode), []), products, catalogMode);
     catalogReady = true;
@@ -457,8 +483,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     initFilters();
     renderCart();
     applyFilters();
+    const selected = new URLSearchParams(window.location.search).get("producto");
+    if (selected && /^\d+$/.test(selected)) {
+      const product = products.find(p => String(p.id) === selected);
+      if (product) {
+        // Return from a permanent detail page into the existing consultation flow.
+        const opener = [...byId("catalogo").querySelectorAll("article")].find(card => card.querySelector("h3")?.textContent === product.nombre)?.querySelector(".btn-agregar");
+        opener?.focus({preventScroll:true});
+        openProduct(product);
+      }
+    }
   } catch (error) {
     console.error(error);
-    byId("catalog-status").textContent = "No pudimos cargar el catálogo. Volvé a intentar más tarde o consultanos por WhatsApp.";
+    byId("catalog-status").textContent = byId("catalogo").querySelector("article") ? "No pudimos activar los filtros. Podés abrir las fichas de cada producto." : "No pudimos cargar el catálogo. Volvé a intentar más tarde o consultanos por WhatsApp.";
   }
 });
