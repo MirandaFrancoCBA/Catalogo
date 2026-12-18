@@ -205,6 +205,9 @@ class ImportTestCase(TestCase):
 class SitePhotoTestCase(TestCase):
     def test_dynamic_home_uses_database_api_and_only_allowed_assets(self):
         home = self.client.get(reverse("home"))
+        self.assertContains(home, '<link rel="canonical" href="http://testserver/">')
+        self.assertContains(home, '<meta property="og:url" content="http://testserver/">')
+        self.assertNotContains(home, "mirandafrancocba.github.io/Catalogo/")
         self.assertContains(home, 'name="catalog-api" content="/api/catalogo/"')
         self.assertContains(home, 'name="site-images-api" content="/api/fotos-del-sitio/"')
         self.assertEqual(self.client.get("/script.js").status_code, 200)

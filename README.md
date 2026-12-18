@@ -2,7 +2,9 @@
 
 Catálogo comercial de El Laberinto, Bialet Massé, Córdoba. Presenta macetas, floreros, fuentes y figuras artesanales, con consultas minoristas y mayoristas a través del local.
 
-**Sitio:** https://mirandafrancocba.github.io/Catalogo/
+**Sitio de producción:** https://el-laberinto-lvar.onrender.com/ · [Administración](https://el-laberinto-lvar.onrender.com/admin/)
+
+**Respaldo estático:** https://mirandafrancocba.github.io/Catalogo/
 
 ## Cómo funciona
 
@@ -12,7 +14,9 @@ Catálogo comercial de El Laberinto, Bialet Massé, Córdoba. Presenta macetas, 
 
 - Exploración por nombre, categoría, tipo, terminación, precio y orden.
 - Galería y selección de variantes con precios específicos.
-- Lista de consulta persistente en el navegador; al cargarla se vuelven a consultar los precios del catálogo.
+- Modo minorista y mayorista con listas de consulta independientes. Los precios mayoristas sin cargar se muestran como «A consultar» y no se calculan totales incompletos.
+- Colecciones activas y productos destacados configurables desde la administración; aparecen al estar asociados a productos publicados.
+- Listas persistentes en el navegador; al cargarlas se vuelven a consultar los precios del catálogo.
 - El cliente envía una consulta de productos, cantidades y total estimado por WhatsApp.
 - Retiro en el local; no realizamos envíos.
 - Pago acordado con el negocio: efectivo o transferencia bancaria. No se efectúan pagos en la web.
@@ -20,7 +24,7 @@ Catálogo comercial de El Laberinto, Bialet Massé, Córdoba. Presenta macetas, 
 
 ## Desarrollo y pruebas
 
-Sitio estático sin servidor de aplicación ni dependencias de pago. Requiere un servidor HTTP para cargar el catálogo JSON (no abrir directamente mediante `file://`).
+Para ejecutar el respaldo estático sin Django, usar un servidor HTTP para cargar el catálogo JSON (no abrir directamente mediante `file://`). Para la versión de producción, consultar [la guía del backend](backend/README.md).
 
 ```bash
 python -m http.server 8000
@@ -46,7 +50,7 @@ La CI también ejecuta una prueba del flujo en Chromium con Playwright, en tama�
 - `docs/roadmap.md`: requisitos y plan de evolución.
 - `backend/`: aplicación Django, catálogo en base de datos, API y panel administrativo. Ver [guía del backend](backend/README.md).
 
-Los datos y fotografías existentes son el punto de partida. Revisar precios, medidas y disponibilidad antes de publicitar productos nuevos. La aplicación Django permite actualizarlos sin editar JSON. GitHub Pages sigue sirviendo el catálogo original hasta la puesta en producción del backend.
+Los datos y fotografías existentes son el punto de partida. Revisar precios, medidas y disponibilidad antes de publicitar productos nuevos. La aplicación Django permite actualizarlos sin editar JSON. GitHub Pages sigue sirviendo los datos JSON originales como respaldo; los cambios del administrador se ven en el sitio de producción, no en ese respaldo.
 
 ## Licencia
 

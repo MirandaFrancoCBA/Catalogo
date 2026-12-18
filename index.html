@@ -13,8 +13,8 @@
   <meta property="og:url" content="https://mirandafrancocba.github.io/Catalogo/">
   <meta property="og:image" content="https://mirandafrancocba.github.io/Catalogo/img/IMG_6113-scaled.jpg">
   <meta property="og:locale" content="es_AR">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="responsive.css">
+  <link rel="stylesheet" href="style.css?v=commercial-1">
+  <link rel="stylesheet" href="responsive.css?v=commercial-1">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -39,8 +39,8 @@
     ]
   }
   </script>
-  <script src="catalog-core.js" defer></script>
-  <script src="script.js" defer></script>
+  <script src="catalog-core.js?v=commercial-1" defer></script>
+  <script src="script.js?v=commercial-1" defer></script>
 </head>
 
 <body>
@@ -115,6 +115,13 @@
           <p>Elegí una pieza para ver sus medidas, terminaciones y precios.</p>
         </div>
       </div>
+      <div class="catalog-mode">
+        <div class="mode-switch" role="group" aria-label="Tipo de compra">
+          <button type="button" data-mode-choice="retail" aria-pressed="true">Minorista</button>
+          <button type="button" data-mode-choice="wholesale" aria-pressed="false">Mayorista</button>
+        </div>
+        <p id="mode-note" aria-live="polite">Precios minoristas por unidad.</p>
+      </div>
       <div class="filter-panel">
         <div class="filter-primary">
           <label class="search-field" for="buscador">Buscar producto
@@ -133,6 +140,14 @@
               <option value="nombre-asc">Nombre A–Z</option>
               <option value="nombre-desc">Nombre Z–A</option>
             </select>
+          </label>
+        </div>
+        <div id="commercial-filters" class="commercial-filters" hidden>
+          <label id="collection-field" for="filtro-coleccion" hidden>Colección
+            <select id="filtro-coleccion"><option value="">Todas</option></select>
+          </label>
+          <label id="featured-field" for="filtro-destacados" hidden>Selección
+            <select id="filtro-destacados"><option value="">Todos los productos</option><option value="featured">Destacados</option></select>
           </label>
         </div>
         <details id="advanced-filters" class="advanced-filters">
@@ -172,7 +187,10 @@
           <p class="eyebrow">VENTAS POR MAYOR</p>
           <h2 id="wholesale-title">Una variedad de piezas para tu negocio.</h2>
           <p>Si tenés un vivero, una tienda de decoración o revendés productos, consultanos por modelos, disponibilidad y condiciones mayoristas. Comprá directo de fábrica y coordiná el retiro.</p>
-          <a class="button button-primary" href="https://wa.me/5493541527600?text=Hola%20El%20Laberinto%2C%20quisiera%20consultar%20por%20precios%20y%20condiciones%20mayoristas." target="_blank" rel="noopener noreferrer">Consultar precios mayoristas <span aria-hidden="true">→</span></a>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#catalogo-seccion" data-catalog-mode="wholesale">Explorar catálogo mayorista <span aria-hidden="true">→</span></a>
+            <a class="button button-text" href="https://wa.me/5493541527600?text=Hola%20El%20Laberinto%2C%20quisiera%20consultar%20por%20precios%20y%20condiciones%20mayoristas." target="_blank" rel="noopener noreferrer">Consultar condiciones</a>
+          </div>
         </div>
         <div class="wholesale-images" aria-label="Ejemplos de productos pintados">
           <img data-site-image="wholesale-1" src="img/ceramica/pintada1.jpeg" alt="Maceta amarilla pintada con flores" loading="lazy" width="1080" height="1488">
@@ -218,11 +236,11 @@
   <div id="cart-backdrop" class="cart-backdrop" hidden></div>
   <aside id="carrito-lateral" class="carrito" role="dialog" aria-modal="true" aria-label="Mi consulta" aria-hidden="true" inert>
     <div class="cart-heading">
-      <h2>Mi consulta</h2>
+      <h2 id="cart-title">Mi consulta minorista</h2>
       <button id="btn-carrito-cerrar" class="icon-button" type="button" aria-label="Cerrar consulta">×</button>
     </div>
     <div id="carrito-items" aria-live="polite"></div>
-    <div class="cart-total"><p>Total estimado</p><strong id="total"></strong></div>
+    <div class="cart-total"><p id="total-label">Total estimado</p><strong id="total"></strong></div>
     <p class="cart-note">Confirmaremos el precio y la disponibilidad por WhatsApp. Retiro en el local; no realizamos envíos.</p>
     <form id="quote-form" class="checkout-form">
       <label for="nombre">Nombre (opcional)</label>

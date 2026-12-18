@@ -112,6 +112,9 @@ def public_home(request):
     # Only the Django version activates the database-backed catalog.
     html = (REPOSITORY / "index.html").read_text(encoding="utf-8")
     html = html.replace('<head>', '<head>\n  <meta name="catalog-api" content="/api/catalogo/">\n  <meta name="site-images-api" content="/api/fotos-del-sitio/">', 1)
+    # Canonical, Open Graph and LocalBusiness URLs must refer to the dynamic site.
+    # Django validates the request host and recognizes HTTPS behind Render's proxy.
+    html = html.replace("https://mirandafrancocba.github.io/Catalogo/", request.build_absolute_uri("/"))
     return HttpResponse(html, content_type="text/html; charset=utf-8")
 
 

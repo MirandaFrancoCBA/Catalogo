@@ -107,7 +107,8 @@ test("HTML uses quote form and has no payment gateway or shipping controls", () 
   assert.match(html, /value="Transferencia bancaria"/);
   assert.match(html, /no realizamos envíos/);
   assert.doesNotMatch(html, /id="(?:provincia|ciudad|cp|direccion)"|crear-pago|mercadopago|gracias\.html|error\.html/i);
-  assert.ok(html.indexOf('src="catalog-core.js"') < html.indexOf('src="script.js"'));
+  assert.ok(html.search(/src="catalog-core\.js(?:\?[^"]*)?"/) >= 0);
+  assert.ok(html.search(/src="catalog-core\.js(?:\?[^"]*)?"/) < html.search(/src="script\.js(?:\?[^"]*)?"/));
 });
 
 test("every required element read from the script exists once in HTML", () => {
@@ -149,4 +150,56 @@ test("database catalog options preserve keys, labels, prices and legacy cart com
   assert.equal(core.options(fromDatabase)[0].wholesale_price,4000);
   assert.deepEqual(core.filterProducts([fromDatabase],{query:"jardin pintado"}),[fromDatabase]);
   assert.deepEqual(core.filterProducts([fromDatabase],{query:"arcilla"}),[fromDatabase]);
+});
+
+const commercial = {
+  id: 40, nombre: "Pieza de prueba", categoria: "macetas", tipo: "test",
+  colecciones: [{ slug: "jardin", nombre: "Jardín" }], destacado: true,
+  opciones: [
+    { key: "a", label: "Crudo", finish: "Crudo", price: 1000, wholesale_price: 800 },
+    { key: "b", label: "Pintado", finish: "Pintado", price: 1500, wholesale_price: null }
+  ]
+};
+
+test("wholesale uses only explicitly configured prices, including zero", () => {
+  assert.deepEqual(core.options(commercial).map(o => o.price), [1000, 1500]);
+  assert.deepEqual(core.options(commercial, "wholesale").map(o => o.price), [800, null]);
+  assert.ok(core.options(maceta, "wholesale").every(o => o.price === null));
+  assert.equal(core.options({ opciones: [{key:"zero",price:100,wholesale_price:0}] }, "wholesale")[0].price, 0);
+  assert.equal(core.formatPrice(null), "A consultar");
+});
+
+test("wholesale quote never invents a subtotal for missing prices", () => {
+  let cart = core.add([], [commercial], 40, "a", 3, "wholesale");
+  assert.equal(core.subtotal(cart), 2400);
+  assert.match(core.quoteMessage(cart, {mode:"wholesale"}), /consulta mayorista/);
+  assert.match(core.quoteMessage(cart, {mode:"wholesale"}), /Total estimado:/);
+  cart = core.add(cart, [commercial], 40, "b", 2, "wholesale");
+  assert.equal(core.subtotal(cart), null);
+  const message = core.quoteMessage(cart, {mode:"wholesale", payment:"Efectivo"});
+  assert.match(message, /Pintado x2 — Precio a confirmar/);
+  assert.match(message, /Total pendiente de confirmar/);
+  assert.doesNotMatch(message, /Total estimado|\$\s*0(?:\D|$)/);
+  const restored = core.restoreCart(cart, [commercial], "retail");
+  assert.equal(core.subtotal(restored), 6000);
+  const updated = {...commercial, opciones: commercial.opciones.map(o => ({...o, wholesale_price:900}))};
+  assert.equal(core.subtotal(core.restoreCart(cart, [updated], "wholesale")), 4500);
+});
+
+test("unknown wholesale prices remain visible unless a price filter is applied", () => {
+  const all = [maceta, commercial];
+  const mode = "wholesale";
+  assert.equal(core.matchingOptions(commercial, {mode}).length, 2);
+  assert.deepEqual(core.matchingOptions(commercial, {mode, max:1000}).map(o => o.key), ["a"]);
+  assert.deepEqual(core.filterProducts(all, {mode, min:0}), [commercial]);
+  assert.deepEqual(core.filterProducts(all, {mode, sort:"precio-asc"}), [commercial,maceta]);
+  assert.deepEqual(core.filterProducts(all, {mode, sort:"precio-desc"}), [commercial,maceta]);
+  assert.deepEqual(core.filterProducts(all, {mode, finish:"Pintado", max:2000}), []);
+});
+
+test("collections and featured products are filterable without changing ordinary data", () => {
+  assert.deepEqual(core.filterProducts([maceta, commercial]), [commercial, maceta]);
+  assert.deepEqual(core.filterProducts([maceta, commercial], {collection:"jardin"}), [commercial]);
+  assert.deepEqual(core.filterProducts([maceta, commercial], {featured:true}), [commercial]);
+  assert.deepEqual(core.filterProducts([maceta, commercial], {collection:"missing"}), []);
 });
