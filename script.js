@@ -4,6 +4,8 @@ const core = window.CatalogCore;
 const byId = id => document.getElementById(id);
 let products = [];
 let cart = [];
+let catalogMode = "retail";
+const modeCarts = { retail: null, wholesale: null };
 let catalogReady = false;
 let activeProduct = null;
 let imageIndex = 0;
@@ -15,9 +17,39 @@ function stored(key, fallback) {
   catch { return fallback; }
 }
 
+function cartKey(mode) {
+  return mode === "wholesale" ? "carrito-mayorista" : "carrito";
+}
+
 function persistCart() {
-  try { localStorage.setItem("carrito", JSON.stringify(cart)); }
+  modeCarts[catalogMode] = cart;
+  try { localStorage.setItem(cartKey(catalogMode), JSON.stringify(cart)); }
   catch { /* The current session still works if storage is unavailable. */ }
+}
+
+function switchMode(mode) {
+  if (!["retail", "wholesale"].includes(mode)) return;
+  if (catalogReady && mode !== catalogMode) persistCart();
+  catalogMode = mode;
+  try { localStorage.setItem("catalog_mode", JSON.stringify(mode)); } catch {}
+  const wholesale = mode === "wholesale";
+  document.querySelectorAll("[data-mode-choice]").forEach(control => {
+    control.setAttribute("aria-pressed", String(control.dataset.modeChoice === mode));
+  });
+  byId("mode-note").textContent = wholesale
+    ? "Precios mayoristas por unidad cuando estén definidos. Consultá cantidades y condiciones."
+    : "Precios minoristas por unidad.";
+  byId("cart-title").textContent = wholesale ? "Mi consulta mayorista" : "Mi consulta minorista";
+  byId("carrito-lateral").setAttribute("aria-label", byId("cart-title").textContent);
+  if (catalogReady) {
+    cart = core.restoreCart(modeCarts[mode] ?? stored(cartKey(mode), []), products, mode);
+    persistCart();
+    // A price range entered in one mode should not hide products in the other.
+    byId("filtro-min").value = "";
+    byId("filtro-max").value = "";
+    renderCart();
+    applyFilters();
+  }
 }
 
 function node(tag, text, className) {
@@ -63,11 +95,13 @@ function renderCart() {
       node("span", item.quantity),
       button("+", () => updateCart(core.changeQuantity(cart, item.id, item.key, 1)), "", "Sumar una unidad")
     );
-    bottom.append(quantity, node("strong", core.formatPrice(item.price * item.quantity)));
+    bottom.append(quantity, node("strong", core.formatPrice(item.price == null ? null : item.price * item.quantity)));
     row.append(top, node("small", item.variant), bottom);
     container.append(row);
   });
-  byId("total").textContent = core.formatPrice(core.subtotal(cart));
+  const total = core.subtotal(cart);
+  byId("total-label").textContent = total == null ? "Total pendiente" : "Total estimado";
+  byId("total").textContent = core.formatPrice(total);
   const count = cart.reduce((n, item) => n + item.quantity, 0);
   byId("cart-count").textContent = count;
   byId("btn-cotizar").disabled = !catalogReady || !cart.length;
@@ -80,7 +114,7 @@ function updateCart(next) {
 }
 
 function addToCart(product, key) {
-  updateCart(core.add(cart, products, product.id, key));
+  updateCart(core.add(cart, products, product.id, key, 1, catalogMode));
   showToast("Producto agregado a tu consulta");
 }
 
@@ -109,7 +143,8 @@ function submitQuote(event) {
   const url = core.quoteUrl(cart, {
     name: byId("nombre").value,
     note: byId("nota").value,
-    payment: byId("metodo-pago").value
+    payment: byId("metodo-pago").value,
+    mode: catalogMode
   });
   window.open(url, "_blank", "noopener,noreferrer");
   showToast("Revisá y enviá tu consulta en WhatsApp");
@@ -119,7 +154,8 @@ function readFilters() {
   return {
     query: byId("buscador").value, category: byId("filtro-categoria").value,
     type: byId("filtro-tipo").value, finish: byId("filtro-estado").value,
-    min: byId("filtro-min").value, max: byId("filtro-max").value, sort: byId("filtro-orden").value
+    collection: byId("filtro-coleccion").value, featured: byId("filtro-destacados").value === "featured",
+    mode: catalogMode, min: byId("filtro-min").value, max: byId("filtro-max").value, sort: byId("filtro-orden").value
   };
 }
 
@@ -185,9 +221,15 @@ function renderProducts(list, filters) {
     imageButton.append(image);
     const body = node("div", null, "card-body");
     const prices = core.matchingOptions(product, filters).map(o => o.price);
+    const knownPrices = prices.filter(Number.isFinite);
     const price = node("p", null, "card-price");
-    price.append(node("small", prices.length > 1 ? "Desde" : "Precio de la opción"), node("span", core.formatPrice(Math.min(...prices))));
-    body.append(node("h3", product.nombre), node("p", productDetails(product), "card-meta"), price,
+    const label = !knownPrices.length ? "Precio mayorista" : prices.length > knownPrices.length
+      ? "Desde · otras opciones a consultar" : knownPrices.length > 1 ? "Desde" : "Precio de la opción";
+    price.append(node("small", label), node("span", core.formatPrice(knownPrices.length ? Math.min(...knownPrices) : null)));
+    if (product.destacado === true) body.append(node("p", "Destacado", "featured-label"));
+    body.append(node("h3", product.nombre), node("p", productDetails(product), "card-meta"));
+    if (product.colecciones?.length) body.append(node("p", product.colecciones.map(c => c.nombre).join(" · "), "card-collection"));
+    body.append(price,
       button("Ver medidas y precios", () => openProduct(product, imageChoice), "btn-agregar"));
     card.append(imageButton, body);
     container.append(card);
@@ -211,7 +253,7 @@ function refreshTypes() {
 }
 
 function resetFilters(category = "") {
-  ["buscador", "filtro-tipo", "filtro-estado", "filtro-min", "filtro-max", "filtro-orden"]
+  ["buscador", "filtro-tipo", "filtro-estado", "filtro-min", "filtro-max", "filtro-orden", "filtro-coleccion", "filtro-destacados"]
     .forEach(id => byId(id).value = "");
   byId("filtro-categoria").value = category;
   refreshTypes();
@@ -221,7 +263,14 @@ function resetFilters(category = "") {
 function initFilters() {
   populateSelect(byId("filtro-categoria"), products.map(p => p.categoria), "Todas");
   refreshTypes();
-  ["buscador", "filtro-tipo", "filtro-estado", "filtro-min", "filtro-max", "filtro-orden"]
+  const collections = new Map(products.flatMap(p => p.colecciones || []).map(c => [c.slug, c.nombre]));
+  const select = byId("filtro-coleccion");
+  select.replaceChildren(new Option("Todas", ""));
+  [...collections].sort((a, b) => a[1].localeCompare(b[1], "es")).forEach(([slug, name]) => select.add(new Option(name, slug)));
+  byId("collection-field").hidden = !collections.size;
+  byId("featured-field").hidden = !products.some(p => p.destacado === true);
+  byId("commercial-filters").hidden = byId("collection-field").hidden && byId("featured-field").hidden;
+  ["buscador", "filtro-tipo", "filtro-estado", "filtro-min", "filtro-max", "filtro-orden", "filtro-coleccion", "filtro-destacados"]
     .forEach(id => byId(id).addEventListener("input", applyFilters));
   byId("filtro-categoria").addEventListener("input", () => { refreshTypes(); applyFilters(); });
   byId("btn-limpiar-filtros").addEventListener("click", () => resetFilters());
@@ -257,7 +306,7 @@ function openProduct(product, initialImage = 0) {
   updateImage();
   const variants = byId("modal-precio");
   variants.replaceChildren();
-  core.options(product).forEach(option => {
+  core.options(product, catalogMode).forEach(option => {
     const row = node("div", null, "modal-variante");
     const description = node("div");
     description.append(node("strong", option.label), node("span", core.formatPrice(option.price)));
@@ -299,6 +348,10 @@ function initTheme() {
 
 document.addEventListener("DOMContentLoaded", async () => {
   initTheme();
+  switchMode(stored("catalog_mode", "retail"));
+  document.querySelectorAll("[data-mode-choice], [data-catalog-mode]").forEach(control => {
+    control.addEventListener("click", () => switchMode(control.dataset.modeChoice || control.dataset.catalogMode));
+  });
   loadSiteImages();
   byId("btn-carrito-toggle").addEventListener("click", () => toggleCart(!byId("carrito-lateral").classList.contains("open")));
   byId("cart-backdrop").addEventListener("click", () => toggleCart(false));
@@ -337,7 +390,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     products = await response.json();
     if (!Array.isArray(products)) throw new Error("Catálogo inválido");
-    cart = core.restoreCart(stored("carrito", []), products);
+    cart = core.restoreCart(stored(cartKey(catalogMode), []), products, catalogMode);
     catalogReady = true;
     persistCart();
     initFilters();
