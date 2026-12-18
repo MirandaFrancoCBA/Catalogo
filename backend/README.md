@@ -30,12 +30,12 @@ En la web dinámica, el catálogo se lee exclusivamente de la base de datos; la 
 
 ## Guía para la administración
 
-1. Entrá al panel y elegí **Productos**.
+1. Entrá al panel y elegí **Productos**. El listado muestra la foto de portada y el rango de precios minoristas.
 2. Elegí el producto o creá uno nuevo. Administrá categoría, colección, modelo y descripción.
-3. En **Fotos**, seleccioná un archivo en «Subir o reemplazar foto». Podés agregar filas para más fotos, sustituir una existente o desmarcar «visible». La foto de menor orden queda como portada.
+3. En **Fotos**, seleccioná un archivo en «Subir o reemplazar foto». Podés agregar filas para más fotos, sustituir una existente o desmarcar «visible». Antes de guardar podés ver una vista previa en el navegador. La foto visible de menor orden queda como portada.
 4. En **Variantes**, indicá medida, terminación, precio minorista y, cuando esté definido, precio mayorista.
 5. Guardá. Marcá «Publicado» cuando tenga fotos y variantes activas.
-6. En **Fotos de portada y secciones**, seleccioná el lugar (portada, tarjeta de categoría o mayoristas) y subí la imagen nueva. No hay que editar el HTML. Si se deshabilita, se utiliza la imagen original.
+6. En **Fotos de la página** abrí la galería. Se muestran las siete ubicaciones y las imágenes que actualmente están en la página pública. Elegí «Reemplazar foto» o «Cambiar foto» y subí la imagen nueva. No hay que editar el HTML. Si se deshabilita, se utiliza la imagen original.
 
 Los archivos JPG, PNG y WebP de hasta 8 MB se validan y re-encodan a WebP de hasta 1600 px; se descarta EXIF y se previenen duplicados dentro de un producto. No se requiere editar manualmente el JSON. Las fotografías se almacenan como binarios optimizados en PostgreSQL para no depender del disco efímero del servidor. Para este catálogo pequeño evita otro servicio de almacenamiento; reevaluar almacenamiento de objetos al crecer.
 
@@ -79,3 +79,5 @@ Servicio web Python, raíz del repositorio (no seleccionar solo `backend/`, pues
 El script aplica migraciones y registra la carga inicial en PostgreSQL; los sucesivos despliegues no restauran productos borrados, ni alteran fotos o precios. No usar el comando de importación manual para las actualizaciones habituales. Render informa el hostname mediante `RENDER_EXTERNAL_HOSTNAME`; para dominios propios, configurar también los hosts y orígenes de confianza.
 
 Para el primer acceso, configurar en **Environment** de Render `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL` (opcional) y `DJANGO_SUPERUSER_PASSWORD` con una contraseña fuerte elegida por el dueño. Guardar y desplegar, entrar en `/admin/` y eliminar estas tres variables después de verificar el acceso. La inicialización no cambia contraseñas existentes. No compartir la contraseña por chat ni guardarla en el repositorio.
+
+La prueba de navegador del administrador usa una base temporal y comprueba la galería, las vistas previas locales y el guardado en dimensiones de escritorio y teléfono. Nunca se ejecuta contra producción.

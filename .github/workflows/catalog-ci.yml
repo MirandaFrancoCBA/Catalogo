@@ -44,9 +44,12 @@ jobs:
         env:
           DJANGO_DEBUG: "1"
           CATALOG_TEST_URL: "http://127.0.0.1:8000"
+          DJANGO_SUPERUSER_USERNAME: "test-owner"
+          DJANGO_SUPERUSER_PASSWORD: "Test-only-password-2050!"
         run: |
           python backend/manage.py migrate
           python backend/manage.py initialize_catalog
+          python backend/manage.py bootstrap_admin
           python backend/manage.py runserver 127.0.0.1:8000 --noreload > /tmp/laberinto-server.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
@@ -55,6 +58,7 @@ jobs:
             sleep 1
           done
           node tests/browser-smoke.cjs
+          node tests/admin-browser-smoke.cjs
   backend-postgres:
     runs-on: ubuntu-24.04
     services:
