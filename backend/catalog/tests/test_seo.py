@@ -2,7 +2,7 @@ import json
 import re
 from xml.etree import ElementTree
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils.html import escape
 
@@ -117,3 +117,22 @@ class SeoTests(TestCase):
         self.assertNotContains(response, "Disallow: /fotos/")
         self.assertNotContains(response, "Disallow: /api/")
         self.assertEqual(self.client.head(reverse("sitemap")).status_code, 200)
+
+    @override_settings(GOOGLE_SITE_VERIFICATION="test-public-verification_token-123")
+    def test_optional_site_verification_is_in_public_home_head_only(self):
+        page = self.client.get(reverse("home"))
+        head = page.content.decode().split("</head>", 1)[0]
+        tag = '<meta name="google-site-verification" content="test-public-verification_token-123">'
+        self.assertIn(tag, head)
+        self.assertContains(page, tag, count=1)
+        self.assertNotContains(self.client.get(self.detail_url()), "google-site-verification")
+
+    @override_settings(GOOGLE_SITE_VERIFICATION="")
+    def test_blank_verification_does_not_emit_tag(self):
+        self.assertNotContains(self.client.get(reverse("home")), "google-site-verification")
+
+    @override_settings(GOOGLE_SITE_VERIFICATION='"><script>alert(1)</script>')
+    def test_invalid_verification_does_not_emit_markup(self):
+        page = self.client.get(reverse("home"))
+        self.assertNotContains(page, "google-site-verification")
+        self.assertNotContains(page, "<script>alert(1)</script>")

@@ -94,3 +94,13 @@ La prueba de navegador del administrador usa una base temporal y comprueba la ga
 - `/sitemap.xml` enumera la portada y las fichas visibles; `/robots.txt` anuncia ese mapa. El sitemap no declara fechas de modificación imprecisas. El catálogo JSON lleva `X-Robots-Tag: noindex`.
 - La portada mantiene datos LocalBusiness y utiliza la foto configurada como imagen para redes. Las fichas contienen datos ItemPage y BreadcrumbList. No se agrega marcado Product incompleto para resultados enriquecidos: las variantes tienen distintos precios y el local confirma disponibilidad; no se inventan stock, valoraciones ni ofertas.
 - Para pedir indexación, el propietario debe verificar el dominio en Google Search Console y enviar el sitemap. La indexación y los resultados enriquecidos no están garantizados. Completar horario, descripción real, fotos y perfil de Google Business ayuda al mantenimiento editorial.
+
+### Verificar la propiedad en Google Search Console
+
+1. En la cuenta de Google del propietario del comercio, agregar una propiedad de tipo **Prefijo de URL** con `https://el-laberinto-lvar.onrender.com/`. No utilizar una propiedad de dominio sobre `onrender.com`, que pertenece al proveedor de hosting.
+2. Seleccionar verificación por etiqueta HTML. Copiar solamente el valor de `content` de la etiqueta `google-site-verification`. Es una prueba pública de propiedad, no una contraseña ni un código de inicio de sesión.
+3. En las variables de entorno del servicio web existente de Render, establecer `GOOGLE_SITE_VERIFICATION` con ese valor (sin etiquetas, comillas ni espacios). El valor se publica en el encabezado de la página principal una vez desplegado. No se añade a GitHub ni al administrador editorial.
+4. En Google Search Console, verificar la propiedad y enviar `sitemap.xml` desde la sección Sitemaps. Mantener la etiqueta para conservar la verificación.
+5. Utilizar Inspección de URLs y el informe Rendimiento para revisar indexación, impresiones, clics y consultas; Google puede tardar en procesar las nuevas URLs y no hay garantía de indexación o ranking.
+
+Si la variable no está configurada o no contiene un token válido, el sitio sigue funcionando normalmente, sin etiqueta de verificación.

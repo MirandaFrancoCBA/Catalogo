@@ -22,6 +22,9 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 # Render provides the assigned onrender.com hostname at build and runtime.
+# Public Search Console proof of ownership; optional and configured only by the hosting owner.
+GOOGLE_SITE_VERIFICATION = os.environ.get("GOOGLE_SITE_VERIFICATION", "").strip()
+
 render_hostname = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
 if render_hostname:
     ALLOWED_HOSTS.append(render_hostname)
