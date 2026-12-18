@@ -1,11 +1,12 @@
 from pathlib import Path
+import re
 
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils.html import json_script
+from django.utils.html import format_html, json_script
 from django.views.decorators.cache import never_cache, cache_control
 from django.views.decorators.http import require_safe
 
@@ -98,6 +99,12 @@ def public_home(request):
     # Only the Django version activates the database-backed catalog.
     html = (REPOSITORY / "index.html").read_text(encoding="utf-8")
     html = html.replace('<head>', '<head>\n  <meta name="catalog-api" content="/api/catalogo/">', 1)
+    verification = settings.GOOGLE_SITE_VERIFICATION
+    # Accept only the public token, not HTML or credentials. Invalid input must
+    # not interfere with the public shop or add an arbitrary tag.
+    if re.fullmatch(r"[A-Za-z0-9_-]{1,512}", verification):
+        meta = format_html('<meta name="google-site-verification" content="{}">', verification)
+        html = html.replace("</head>", "  " + str(meta) + "\n</head>", 1)
     # Canonical, Open Graph and LocalBusiness URLs must refer to the dynamic site.
     # Django validates the request host and recognizes HTTPS behind Render's proxy.
     html = html.replace("https://el-laberinto-lvar.onrender.com/", request.build_absolute_uri("/"))
