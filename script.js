@@ -145,7 +145,7 @@ function submitQuote(event) {
     note: byId("nota").value,
     payment: byId("metodo-pago").value,
     mode: catalogMode
-  });
+  }, document.querySelector('meta[name="site-whatsapp"]')?.content);
   window.open(url, "_blank", "noopener,noreferrer");
   showToast("Revisá y enviá tu consulta en WhatsApp");
 }

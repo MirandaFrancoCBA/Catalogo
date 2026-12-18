@@ -21,7 +21,7 @@ async function verify() {
       await page.locator("#id_password").fill(password);
       await page.locator("#login-form input[type='submit']").click();
       await page.locator(".dashboard-card").first().waitFor();
-      assert.equal(await page.locator(".dashboard-card").count(),4);
+      assert.equal(await page.locator(".dashboard-card").count(),6);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),true,"dashboard overflow");
       await page.getByRole("link",{name:"Ver galería",exact:true}).click();
       await page.locator(".site-photo-card").first().waitFor();
@@ -42,6 +42,35 @@ async function verify() {
         const response = await page.request.get(base + "/api/fotos-del-sitio/");
         const photos = await response.json();
         assert.equal(photos.hero.alt,"Portada de prueba CI");
+      }
+      await page.goto(base + "/admin/");
+      await page.getByRole("link", {name:"Editar página", exact:true}).click();
+      assert.ok(await page.locator("#id_hero_title").isVisible());
+      assert.ok(await page.locator("#id_whatsapp").isVisible());
+      if (viewport.width === 320) {
+        await page.locator("#id_hero_title").fill("Portada de prueba CI");
+        await page.locator("#id_opening_hours").fill("Lunes a sábado: 9 a 14");
+        await page.locator("#id_whatsapp").fill("5491112345678");
+        await page.locator('input[name="_save"]').click();
+        await page.goto(base + "/admin/");
+        await page.getByRole("link", {name:"Agregar novedad",exact:true}).click();
+        await page.locator("#id_title").fill("Promoción de prueba CI");
+        await page.locator("#id_body").fill("Novedad temporal para pruebas.");
+        await page.locator("#id_is_published").check();
+        await page.locator('input[name="_save"]').click();
+        await page.goto(base + "/");
+        await page.locator("#catalogo article").first().waitFor();
+        assert.match(await page.locator("#hero-title").innerText(), /Portada de prueba CI/);
+        assert.match(await page.locator(".opening-hours").innerText(), /Lunes a sábado/);
+        assert.match(await page.locator(".notice-card").innerText(), /Promoción de prueba CI/);
+        assert.equal(await page.locator('meta[name="site-whatsapp"]').getAttribute("content"), "5491112345678");
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "edited public page overflow");
+        await page.evaluate(() => { window.open = url => { window.__quoteUrl = url; return null; }; });
+        await page.getByRole("button", {name:"Ver medidas y precios"}).first().click();
+        await page.locator("#modal-precio button").first().click();
+        await page.locator("#modal-ir-carrito").click();
+        await page.locator("#btn-cotizar").click();
+        assert.equal(new URL(await page.evaluate(() => window.__quoteUrl)).pathname, "/5491112345678");
       }
       await page.goto(base + "/admin/catalog/product/");
       assert.ok(await page.locator(".product-thumb").count() >= 12);
