@@ -45,7 +45,8 @@ async function verify() {
       }
       await page.goto(base + "/admin/");
       await page.getByRole("link", {name:"Editar página", exact:true}).click();
-      assert.ok(await page.locator("#id_hero_title").isVisible());
+      await page.waitForURL("**/admin/catalog/sitecontent/1/change/");
+      await page.locator("#id_hero_title").waitFor({state:"visible"});
       assert.ok(await page.locator("#id_whatsapp").isVisible());
       if (viewport.width === 320) {
         await page.locator("#id_hero_title").fill("Portada de prueba CI");
