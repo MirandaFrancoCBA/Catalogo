@@ -1,0 +1,57 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block bodyclass %}{{ block.super }} laberinto-dashboard{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block content %}
+<div id="content-main" class="catalog-dashboard">
+  <div class="panel-intro">
+    <p>Elegí qué querés modificar. Los cambios guardados se reflejan en la página pública.</p>
+    <a class="panel-link" href="{% url 'home' %}" target="_blank" rel="noopener noreferrer">Ver la página pública ↗</a>
+  </div>
+  {% for app in app_list %}
+    {% if app.app_label == 'catalog' %}
+    <div class="dashboard-grid">
+      {% if perms.catalog.view_product or perms.catalog.change_product or perms.catalog.add_product %}
+      <section class="dashboard-card" data-dashboard-card="products">
+        <h2>Productos</h2><p>Modelos, fotos, medidas, precios y visibilidad.</p>
+        <div class="card-actions">{% if perms.catalog.view_product or perms.catalog.change_product %}<a class="panel-primary" href="{% url 'admin:catalog_product_changelist' %}">Ver productos</a>{% endif %}{% if perms.catalog.add_product %}<a class="panel-link" href="{% url 'admin:catalog_product_add' %}">Agregar producto</a>{% endif %}</div>
+      </section>
+      {% endif %}
+      {% if perms.catalog.view_sitephoto or perms.catalog.change_sitephoto or perms.catalog.add_sitephoto %}
+      <section class="dashboard-card" data-dashboard-card="site-photos">
+        <h2>Fotos de la página</h2><p>Reemplazá la portada, las tarjetas de categorías y las imágenes de mayoristas.</p>
+        <div class="card-actions">{% if perms.catalog.view_sitephoto or perms.catalog.change_sitephoto %}<a class="panel-primary" href="{% url 'admin:catalog_sitephoto_changelist' %}">Ver galería</a>{% elif perms.catalog.add_sitephoto %}<a class="panel-primary" href="{% url 'admin:catalog_sitephoto_add' %}">Agregar foto</a>{% endif %}</div>
+      </section>
+      {% endif %}
+      {% if perms.catalog.view_category or perms.catalog.change_category or perms.catalog.add_category %}
+      <section class="dashboard-card" data-dashboard-card="categories">
+        <h2>Categorías</h2><p>Organizá los tipos de productos del catálogo.</p>
+        <div class="card-actions">{% if perms.catalog.view_category or perms.catalog.change_category %}<a class="panel-primary" href="{% url 'admin:catalog_category_changelist' %}">Ver categorías</a>{% endif %}{% if perms.catalog.add_category %}<a class="panel-link" href="{% url 'admin:catalog_category_add' %}">Agregar categoría</a>{% endif %}</div>
+      </section>
+      {% endif %}
+      {% if perms.catalog.view_collection or perms.catalog.change_collection or perms.catalog.add_collection %}
+      <section class="dashboard-card" data-dashboard-card="collections">
+        <h2>Colecciones</h2><p>Agrupá los estilos y diseños artesanales.</p>
+        <div class="card-actions">{% if perms.catalog.view_collection or perms.catalog.change_collection %}<a class="panel-primary" href="{% url 'admin:catalog_collection_changelist' %}">Ver colecciones</a>{% endif %}{% if perms.catalog.add_collection %}<a class="panel-link" href="{% url 'admin:catalog_collection_add' %}">Agregar colección</a>{% endif %}</div>
+      </section>
+      {% endif %}
+    </div>
+    {% endif %}
+  {% empty %}
+    <p>No tenés permisos para administrar contenido. Consultá con el responsable del sitio.</p>
+  {% endfor %}
+  {% for app in app_list %}
+    {% if app.app_label != 'catalog' %}
+    <details class="dashboard-settings">
+      <summary>{{ app.name }}</summary>
+      <ul>
+        {% for model in app.models %}
+          <li>{% if model.admin_url %}<a href="{{ model.admin_url }}">{{ model.name }}</a>{% else %}{{ model.name }}{% endif %}{% if model.add_url %} · <a href="{{ model.add_url }}">Agregar</a>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}

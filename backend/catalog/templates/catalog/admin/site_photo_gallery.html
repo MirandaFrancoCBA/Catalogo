@@ -1,0 +1,29 @@
+{% extends "admin/base_site.html" %}
+{% block bodyclass %}{{ block.super }} laberinto-gallery{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Inicio</a> &rsaquo; Fotos de la página</div>
+{% endblock %}
+{% block content %}
+<div id="content-main">
+  <div class="panel-intro">
+    <p>Estas son las imágenes que se muestran en la portada, en las categorías y en la sección mayorista. Elegí una para actualizarla.</p>
+    <a class="panel-link" href="{% url 'home' %}" target="_blank" rel="noopener noreferrer">Ver página pública ↗</a>
+  </div>
+  <div class="site-photo-grid">
+    {% for card in photo_cards %}
+    <section class="site-photo-card" data-photo-slot="{{ card.slot }}">
+      <div class="site-photo-image">
+        {% if card.url %}<img src="{{ card.url }}" alt="{{ card.alt }}" loading="lazy" width="360" height="240">{% else %}<span>No hay foto original disponible</span>{% endif %}
+      </div>
+      <div class="site-photo-info">
+        <span class="photo-state{% if card.custom_active %} is-custom{% endif %}">{{ card.status }}</span>
+        <h2>{{ card.label }}</h2>
+        {% if card.url %}<p>{{ card.alt }}</p>{% endif %}
+        {% if card.action_url %}<a class="panel-primary" href="{{ card.action_url }}">{{ card.action_label }}</a>{% endif %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+  <p class="advanced-link"><a href="{% url 'admin:catalog_sitephoto_table' %}">Ver listado de fotos personalizadas</a></p>
+</div>
+{% endblock %}

@@ -2,14 +2,14 @@ from django import forms
 from django.core.exceptions import ValidationError
 
 from .images import optimize_image
-from .models import ProductImage, SitePhoto
+from .models import ProductImage, SitePhoto, Variant
 
 
 class ProductImageForm(forms.ModelForm):
     upload = forms.FileField(
         label="Subir o reemplazar foto",
         required=False,
-        widget=forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+        widget=forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp", "data-catalog-photo-upload": "true"}),
         help_text="JPG, PNG o WebP, máximo 8 MB. Se optimiza automáticamente.",
     )
 
@@ -73,3 +73,18 @@ class SitePhotoForm(ProductImageForm):
         elif not self.instance.pk:
             raise ValidationError("Seleccioná una foto para subir.")
         return upload
+
+
+class VariantForm(forms.ModelForm):
+    class Meta:
+        model = Variant
+        fields = ("name", "size_cm", "finish", "retail_price", "wholesale_price", "position", "is_active")
+        widgets = {
+            "name": forms.TextInput(attrs={"aria-label": "Nombre de la opción", "placeholder": "Opcional"}),
+            "size_cm": forms.NumberInput(attrs={"inputmode": "decimal", "aria-label": "Medida en centímetros"}),
+            "finish": forms.Select(attrs={"aria-label": "Terminación"}),
+            "retail_price": forms.NumberInput(attrs={"inputmode": "numeric", "aria-label": "Precio minorista (ARS)"}),
+            "wholesale_price": forms.NumberInput(attrs={"inputmode": "numeric", "aria-label": "Precio mayorista (ARS)"}),
+            "position": forms.NumberInput(attrs={"inputmode": "numeric", "aria-label": "Orden"}),
+            "is_active": forms.CheckboxInput(attrs={"aria-label": "Disponible para consulta"}),
+        }

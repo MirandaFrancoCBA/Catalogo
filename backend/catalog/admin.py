@@ -1,13 +1,34 @@
 from django.contrib import admin
-from django.urls import reverse
+from django.core.exceptions import PermissionDenied
+from django.db.models import Count, Max, Min, OuterRef, Q, Subquery
+from django.template.response import TemplateResponse
+from django.urls import path, reverse
 from django.utils.html import format_html
 
-from .forms import ProductImageForm, ProductImageFormSet, SitePhotoForm
+from .forms import ProductImageForm, ProductImageFormSet, SitePhotoForm, VariantForm
 from .models import Category, Collection, Product, ProductImage, SitePhoto, Variant
+from .site_photos import original_site_photos
 
 admin.site.site_header = "El Laberinto · Administración"
 admin.site.site_title = "El Laberinto"
-admin.site.index_title = "Gestioná productos, fotos y precios"
+admin.site.index_title = "Administrá tu catálogo"
+admin.site.index_template = "catalog/admin/dashboard.html"
+
+
+def saved_photo_preview(image, route):
+    if image and image.pk:
+        return format_html(
+            '<figure class="catalog-photo-preview" data-photo-preview>'
+            '<img src="{}" data-saved-src="{}" alt="{}" loading="lazy">'
+            '<figcaption data-photo-status aria-live="polite">Foto guardada</figcaption></figure>',
+            reverse(route, args=[image.pk]), reverse(route, args=[image.pk]), image.alt_text,
+        )
+    return format_html(
+        '<figure class="catalog-photo-preview is-empty" data-photo-preview>'
+        '<img alt="Vista previa de la foto elegida" hidden>'
+        '<figcaption data-photo-status aria-live="polite">{}</figcaption></figure>',
+        "Elegí una foto para ver la vista previa.",
+    )
 
 
 @admin.register(Category)
@@ -28,31 +49,34 @@ class CollectionAdmin(admin.ModelAdmin):
 
 class VariantInline(admin.TabularInline):
     model = Variant
+    form = VariantForm
     extra = 1
     fields = ("name", "size_cm", "finish", "retail_price", "wholesale_price", "position", "is_active")
 
 
-class ProductImageInline(admin.TabularInline):
+class ProductImageInline(admin.StackedInline):
     model = ProductImage
     form = ProductImageForm
     formset = ProductImageFormSet
-    fields = ("preview", "upload", "alt_text", "position", "is_active")
+    fields = ("preview", "upload", "alt_text", ("position", "is_active"))
     readonly_fields = ("preview",)
-    extra = 1
+    extra = 0
+    verbose_name_plural = "Fotos del producto"
+
+    def get_extra(self, request, obj=None, **kwargs):
+        return 1 if obj is None else 0
 
     def get_queryset(self, request):
         return super().get_queryset(request).defer("data")
 
     @admin.display(description="Vista previa")
     def preview(self, image):
-        if image.pk:
-            return format_html('<img src="{}" alt="{}" width="100" style="height:85px;object-fit:contain">', reverse("admin-photo", args=[image.pk]), image.alt_text)
-        return "Nueva foto"
+        return saved_photo_preview(image, "admin-photo")
 
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("name", "category", "is_published", "featured", "position", "updated_at")
+    list_display = ("name", "thumbnail", "category", "retail_range", "is_published", "featured", "position")
     list_filter = ("category", "is_published", "featured", "collections")
     list_editable = ("is_published", "featured", "position")
     search_fields = ("name", "model_type", "description")
@@ -63,6 +87,35 @@ class ProductAdmin(admin.ModelAdmin):
         ("Información del producto", {"fields": ("name", "slug", "category", "collections", "model_type", "material", "description")}),
         ("Publicación", {"fields": ("is_published", "featured", "position")}),
     )
+
+    def get_queryset(self, request):
+        cover = ProductImage.objects.filter(product_id=OuterRef("pk"), is_active=True).order_by("position", "pk")
+        active_options = Q(variants__is_active=True)
+        return super().get_queryset(request).select_related("category").annotate(
+            cover_id=Subquery(cover.values("pk")[:1]),
+            variant_count=Count("variants", filter=active_options, distinct=True),
+            min_retail=Min("variants__retail_price", filter=active_options),
+            max_retail=Max("variants__retail_price", filter=active_options),
+        )
+
+    @admin.display(description="Foto")
+    def thumbnail(self, product):
+        if product.cover_id:
+            return format_html('<img class="product-thumb" src="{}" alt="{}" width="60" height="60" loading="lazy">',
+                               reverse("admin-photo", args=[product.cover_id]), product.name)
+        return "Sin foto"
+
+    @admin.display(description="Precios minoristas", ordering="min_retail")
+    def retail_range(self, product):
+        if not product.variant_count:
+            return "Sin opciones activas"
+        def number(price):
+            return f"$ {price:,}".replace(",", ".")
+        minimum, maximum = number(product.min_retail), number(product.max_retail)
+        label = minimum if minimum == maximum else f"{minimum} – {maximum}"
+        option_label = "1 opción" if product.variant_count == 1 else f"{product.variant_count} opciones"
+        return format_html('<span class="price-range">{}</span><small class="option-count">{}</small>',
+                           label, option_label)
 
 
 @admin.register(SitePhoto)
@@ -79,6 +132,52 @@ class SitePhotoAdmin(admin.ModelAdmin):
 
     @admin.display(description="Vista previa")
     def preview(self, image):
-        if image.pk:
-            return format_html('<img src="{}" alt="{}" width="120" style="height:90px;object-fit:contain">', reverse("admin-site-photo", args=[image.pk]), image.alt_text)
-        return "Nueva foto"
+        return saved_photo_preview(image, "admin-site-photo")
+
+    def get_urls(self):
+        return [
+            path("listado/", self.admin_site.admin_view(self.table_view), name="catalog_sitephoto_table"),
+        ] + super().get_urls()
+
+    def table_view(self, request):
+        return super().changelist_view(request)
+
+    def get_changeform_initial_data(self, request):
+        initial = super().get_changeform_initial_data(request)
+        slot = initial.get("slot")
+        if slot in SitePhoto.Slot.values and "alt_text" not in initial:
+            initial["alt_text"] = original_site_photos().get(slot, {}).get("alt", "")
+        return initial
+
+    def changelist_view(self, request, extra_context=None):
+        if request.method != "GET" or request.GET:
+            return super().changelist_view(request, extra_context)
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied
+
+        current = {photo.slot: photo for photo in self.get_queryset(request)}
+        fallback = original_site_photos()
+        cards = []
+        for slot, label in SitePhoto.Slot.choices:
+            photo, original = current.get(slot), fallback.get(slot, {})
+            active = bool(photo and photo.is_active)
+            card = {"slot": slot, "label": label, "custom_active": active}
+            if active:
+                card.update(url=reverse("admin-site-photo", args=[photo.pk]), alt=photo.alt_text, status="Personalizada")
+            else:
+                card.update(url=reverse("original-photo", args=[original["path"]]) if original.get("path") else "",
+                            alt=original.get("alt", ""), status="Original · personalizada oculta" if photo else "Foto original")
+            if photo and self.has_view_or_change_permission(request, photo):
+                card.update(action_url=reverse("admin:catalog_sitephoto_change", args=[photo.pk]),
+                            action_label="Cambiar foto" if self.has_change_permission(request, photo) else "Ver foto")
+            elif not photo and self.has_add_permission(request):
+                card.update(action_url=f'{reverse("admin:catalog_sitephoto_add")}?slot={slot}', action_label="Reemplazar foto")
+            cards.append(card)
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Fotos de la página",
+            "opts": self.model._meta,
+            "photo_cards": cards,
+            **(extra_context or {}),
+        }
+        return TemplateResponse(request, "catalog/admin/site_photo_gallery.html", context)
