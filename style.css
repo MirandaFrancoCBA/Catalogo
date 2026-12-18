@@ -199,3 +199,16 @@ textarea { resize: vertical; min-height: 85px; }
 .notice-card p, .editable-copy, .opening-hours { white-space: pre-line; overflow-wrap: anywhere; }
 .site-header .announcement, .hero h1, .section-heading h2, .wholesale-copy h2, .visit-copy h2, .visit-details dd { overflow-wrap: anywhere; }
 .footer-grid a { overflow-wrap: anywhere; }
+
+/* Direct quantity entry for retail and wholesale consultations. */
+.variant-add { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.modal-variante > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.quantity-input { width: 60px; min-width: 0; min-height: 36px; text-align: center; padding: 5px 2px; font-variant-numeric: tabular-nums; appearance: textfield; }
+.quantity-input::-webkit-inner-spin-button, .quantity-input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.cantidad-control { gap: 5px; }
+.carrito-bottom { flex-wrap: wrap; }
+@media (max-width: 365px) {
+  .modal-variante { gap: 6px; }
+  .variant-add { gap: 4px; }
+  .quantity-input { width: 54px; }
+}

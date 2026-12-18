@@ -79,6 +79,23 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 2000);
 }
 
+function quantityInput(value, label) {
+  const input = node("input", null, "quantity-input");
+  input.type = "number";
+  input.min = "1";
+  input.max = String(core.MAX_QUANTITY);
+  input.step = "1";
+  input.required = true;
+  input.inputMode = "numeric";
+  input.value = String(value);
+  input.setAttribute("aria-label", label);
+  return input;
+}
+
+function validQuantity(input) {
+  return input.checkValidity() && Number.isSafeInteger(input.valueAsNumber);
+}
+
 function renderCart() {
   const container = byId("carrito-items");
   container.replaceChildren();
@@ -90,15 +107,37 @@ function renderCart() {
     top.append(node("strong", item.name), button("×", remove, "cart-remove", `Quitar ${item.name}, ${item.variant}`));
     const bottom = node("div", null, "carrito-bottom");
     const quantity = node("div", null, "cantidad-control");
+    const input = quantityInput(item.quantity, `Cantidad de ${item.name}, ${item.variant}`);
+    const lineTotal = node("strong", core.formatPrice(item.price == null ? null : item.price * item.quantity));
+    input.addEventListener("change", () => {
+      const current = cart.find(p => p.id === item.id && p.key === item.key);
+      if (!current) return;
+      if (!validQuantity(input)) {
+        input.value = String(current.quantity);
+        showToast(`Ingresá una cantidad entre 1 y ${core.MAX_QUANTITY}`);
+        return;
+      }
+      cart = core.setQuantity(cart, item.id, item.key, input.valueAsNumber);
+      persistCart();
+      lineTotal.textContent = core.formatPrice(item.price == null ? null : item.price * input.valueAsNumber);
+      renderCartSummary();
+    });
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter") { event.preventDefault(); input.blur(); }
+    });
     quantity.append(
       button("−", () => updateCart(core.changeQuantity(cart, item.id, item.key, -1)), "", "Restar una unidad"),
-      node("span", item.quantity),
+      input,
       button("+", () => updateCart(core.changeQuantity(cart, item.id, item.key, 1)), "", "Sumar una unidad")
     );
-    bottom.append(quantity, node("strong", core.formatPrice(item.price == null ? null : item.price * item.quantity)));
+    bottom.append(quantity, lineTotal);
     row.append(top, node("small", item.variant), bottom);
     container.append(row);
   });
+  renderCartSummary();
+}
+
+function renderCartSummary() {
   const total = core.subtotal(cart);
   byId("total-label").textContent = total == null ? "Total pendiente" : "Total estimado";
   byId("total").textContent = core.formatPrice(total);
@@ -113,9 +152,17 @@ function updateCart(next) {
   renderCart();
 }
 
-function addToCart(product, key) {
-  updateCart(core.add(cart, products, product.id, key, 1, catalogMode));
-  showToast("Producto agregado a tu consulta");
+function addToCart(product, key, quantity = 1) {
+  const previous = cart.find(item => item.id === product.id && item.key === key)?.quantity || 0;
+  const added = Math.min(quantity, core.MAX_QUANTITY - previous);
+  if (added <= 0) {
+    showToast(`Máximo ${core.MAX_QUANTITY} unidades por variante`);
+    return false;
+  }
+  updateCart(core.add(cart, products, product.id, key, added, catalogMode));
+  showToast(added < quantity ? `Se agregaron ${added} unidades (máximo ${core.MAX_QUANTITY})` :
+    added === 1 ? "Producto agregado a tu consulta" : `${added} unidades agregadas a tu consulta`);
+  return true;
 }
 
 function updateOverlay() {
@@ -315,7 +362,17 @@ function openProduct(product, initialImage = 0) {
     const row = node("div", null, "modal-variante");
     const description = node("div");
     description.append(node("strong", option.label), node("span", core.formatPrice(option.price)));
-    row.append(description, button("Agregar", () => addToCart(product, option.key), "btn-agregar", `Agregar ${option.label}`));
+    const actions = node("div", null, "variant-add");
+    const input = quantityInput(1, `Cantidad de ${option.label}`);
+    const add = () => {
+      if (!validQuantity(input)) { input.reportValidity(); return; }
+      if (addToCart(product, option.key, input.valueAsNumber)) input.value = "1";
+    };
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter") { event.preventDefault(); add(); }
+    });
+    actions.append(input, button("Agregar", add, "btn-agregar", `Agregar ${option.label}`));
+    row.append(description, actions);
     variants.append(row);
   });
   byId("modal").classList.remove("hidden");

@@ -1,0 +1,54 @@
+{% extends "admin/base_site.html" %}
+{% block bodyclass %}{{ block.super }} bulk-price-page{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Inicio</a> › <a href="{% url 'admin:catalog_product_changelist' %}">Productos</a> › Actualizar precios</div>
+{% endblock %}
+{% block content %}
+<div class="bulk-price-content">
+  <p class="bulk-intro">Ajusta las variantes activas de productos publicados. Los importes mayoristas que todavía no estén cargados quedan sin cambios.</p>
+  <form method="post" class="bulk-price-form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="preview">
+    {{ form.non_field_errors }}
+    <div class="bulk-price-fields">
+      {% for field in form %}
+      <div class="bulk-price-field">
+        {{ field.label_tag }} {{ field }}
+        {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+        {{ field.errors }}
+      </div>
+      {% endfor %}
+    </div>
+    <button type="submit" class="bulk-button">Calcular vista previa</button>
+  </form>
+  {% if previewed %}
+  <section class="bulk-preview" aria-labelledby="bulk-preview-title">
+    <h2 id="bulk-preview-title">Vista previa</h2>
+    <p><strong>{{ changed_count }} variantes con cambios</strong> de {{ rows|length }} revisadas. {{ missing_count }} sin mayorista cargado.</p>
+    {% if invalid_count %}<p class="bulk-error" role="alert">Hay {{ invalid_count }} variantes con resultados inválidos. No se puede aplicar este ajuste; revisá el porcentaje, los precios o el redondeo.</p>{% elif not changed_count %}<p>No hay cambios para aplicar en este alcance.</p>{% else %}<p>Estos cambios todavía no se guardaron.</p>{% endif %}
+    {% if rows %}
+    <div class="bulk-result-list">
+      {% for row in rows %}
+      <article class="bulk-result{% if row.error %} has-error{% endif %}{% if row.changed %} is-changed{% endif %}">
+        <div class="bulk-option"><strong>{{ row.variant.product.name }}</strong><span>{{ row.variant.display_label }}</span></div>
+        <div class="bulk-price-pair"><span>Minorista</span><span>{{ row.retail_before }} → <strong>{{ row.retail_after }}</strong></span></div>
+        <div class="bulk-price-pair"><span>Mayorista</span><span>{{ row.wholesale_before }} → <strong>{{ row.wholesale_after }}</strong></span></div>
+        {% if row.error %}<p class="bulk-error">{{ row.error }}</p>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if token %}
+    <form method="post" class="bulk-confirm">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="apply">
+      <input type="hidden" name="token" value="{{ token }}">
+      <p>Confirmá únicamente si revisaste los nuevos precios. La vista previa vence en 15 minutos.</p>
+      <button type="submit" class="bulk-button">Confirmar {{ changed_count }} cambios</button>
+      <a class="panel-link" href="{% url 'admin:catalog_product_bulk_prices' %}">Cancelar</a>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

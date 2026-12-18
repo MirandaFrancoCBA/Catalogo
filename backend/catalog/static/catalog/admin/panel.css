@@ -166,3 +166,33 @@ a.panel-primary:hover, a.panel-primary:focus-visible { background: var(--button-
   #images-group .form-multiline, #images-group .form-multiline > div { min-width: 0; max-width: 100%; box-sizing: border-box; flex-wrap: wrap; }
   #images-group .help { overflow-wrap: anywhere; }
 }
+
+/* Deliberate two-step bulk pricing workflow. */
+.bulk-price-content { max-width: 1020px; }
+.bulk-intro { color: var(--panel-muted); font-size: 14px; }
+.bulk-price-form, .bulk-preview { border: 1px solid var(--panel-border); border-radius: 10px; padding: 18px; margin: 18px 0; background: var(--panel-card); }
+.bulk-price-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin-bottom: 18px; }
+.bulk-price-field { min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.bulk-price-field label { font-weight: 650; }
+.bulk-price-field :is(input,select) { width: 100%; min-width: 0; max-width: 100%; height: 42px; box-sizing: border-box; font-size: 14px; }
+.bulk-price-field .help { margin: 0; padding: 0; color: var(--panel-muted); }
+.bulk-button { border: 0; border-radius: 6px; background: var(--default-button-bg); color: var(--panel-button-text); padding: 12px 18px; font-weight: 650; min-height: 42px; cursor: pointer; }
+.bulk-button:hover { background: var(--default-button-hover-bg); }
+.bulk-preview h2 { background: transparent; color: var(--body-fg); padding: 0; font-size: 21px; }
+.bulk-result-list { border-top: 1px solid var(--panel-border); margin-top: 12px; }
+.bulk-result { display: grid; grid-template-columns: minmax(0,1.2fr) repeat(2,minmax(0,1fr)); align-items: start; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--panel-border); overflow-wrap: anywhere; }
+.bulk-option, .bulk-price-pair { display: grid; gap: 5px; font-size: 13px; }
+.bulk-option > span, .bulk-price-pair > span:first-child { color: var(--panel-muted); font-size: 12px; }
+.bulk-result.has-error { border-left: 3px solid var(--error-fg); padding-left: 9px; }
+.bulk-result .bulk-error { grid-column: 1/-1; margin: 0; }
+.bulk-error { color: var(--error-fg); font-weight: 600; }
+.bulk-confirm { margin-top: 18px; padding: 12px 0 0; }
+.bulk-confirm .panel-link { margin-left: 10px; }
+@media (max-width: 650px) {
+  .bulk-price-form, .bulk-preview { padding: 12px; }
+  .bulk-price-fields { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .bulk-price-field :is(input,select) { font-size: 16px; }
+  .bulk-result { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+  .bulk-option { grid-column: 1/-1; }
+  .bulk-confirm .bulk-button { width: 100%; }
+}

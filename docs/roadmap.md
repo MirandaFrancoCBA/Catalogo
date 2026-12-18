@@ -17,11 +17,11 @@ Incrementar consultas calificadas y ventas minoristas y mayoristas, evitando res
 | Etapa | Resultado | Estado |
 | --- | --- | --- |
 | 1 | Retirar integración de pagos y corregir el flujo de consulta, filtros y carrito | Desplegada en GitHub Pages |
-| 2 | Landing institucional, navegación por categorías, diseño mobile-first y catálogo comercial | Implementada |
-| 3 | Modelo de productos, variantes, colección, fotos y precios diferenciados | Implementado y migrado en pruebas |
-| 4 | Panel de administración seguro, con persistencia y gestión editorial | Implementado; pendiente despliegue productivo |
-| 5 | Cotización mayorista, cantidades y validación de condiciones | Pendiente |
-| 6 | SEO local, accesibilidad, rendimiento y pruebas end-to-end | Pendiente |
+| 2 | Landing institucional, navegación por categorías, diseño mobile-first y catálogo comercial | Desplegada |
+| 3 | Modelo de productos, variantes, colección, fotos y precios diferenciados | Desplegada en Django + Neon |
+| 4 | Panel de administración seguro, con persistencia y gestión editorial | Desplegada |
+| 5 | Cotización mayorista, cantidades editables y ajuste masivo de precios con vista previa | Implementada; pendiente definir condiciones comerciales |
+| 6 | SEO local, accesibilidad, rendimiento y pruebas end-to-end | En curso: miniaturas, metadatos y pruebas responsive |
 
 ## Criterios de aceptación para la primera entrega
 
@@ -37,11 +37,11 @@ Incrementar consultas calificadas y ventas minoristas y mayoristas, evitando res
 - Condición mínima para el precio mayorista y si se muestra públicamente o se aplica a partir de un umbral.
 - Lista actualizada de precios minoristas y mayoristas, dimensiones y colecciones; nuevas fotografías de producto.
 - Si se administrará stock exacto o solo disponibilidad a confirmar.
-- Roles de administradores y presupuesto/hosting para la nueva arquitectura.
+- Revisar los permisos de editores según las necesidades del negocio.
 
-**Propuesta de evolución:** Django y PostgreSQL, con páginas públicas renderizadas en servidor y un panel administrativo. No migrar el catálogo que funciona hasta que exista una alternativa probada y un plan de despliegue. El frontend estático sigue siendo válido para la primera entrega y puede mantenerse sin costo de servidor de aplicación mientras se define el panel.
+**Arquitectura vigente:** Django en Render y PostgreSQL en Neon, con panel administrativo y catálogo público conectado a la base de datos. Se mantienen ambos servicios con sus planes actuales; GitHub Pages conserva el catálogo estático como respaldo histórico.
 
 
 ## Catálogo administrable
 
-La versión Django permite administrar cada producto, sus variantes y fotos, además de reemplazar las imágenes de portada, categorías y mayoristas. El catálogo estático existente sigue funcionando como respaldo hasta configurar un entorno productivo con PostgreSQL. La importación inicial no sobrescribe cambios posteriores. Las fotos se guardan como WebP en la base de datos para evitar pérdida por almacenamiento efímero; se reevaluará almacenamiento de objetos si aumenta significativamente el catálogo.
+La versión Django permite administrar cada producto, sus variantes y fotos, además de reemplazar las imágenes de portada, categorías y mayoristas. El catálogo estático existente sigue funcionando como respaldo histórico, no sincronizado con las ediciones en producción. La importación inicial no sobrescribe cambios posteriores. Las fotos se guardan como WebP en la base de datos para evitar pérdida por almacenamiento efímero; se reevaluará almacenamiento de objetos si aumenta significativamente el catálogo.

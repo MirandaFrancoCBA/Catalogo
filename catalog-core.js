@@ -97,6 +97,11 @@
       : item).filter(item => item.quantity > 0);
   }
 
+  function setQuantity(cart, id, key, quantity) {
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) return cart;
+    return cart.map(item => item.id === id && item.key === key ? { ...item, quantity } : item);
+  }
+
   function matchingOptions(product, filters = {}) {
     const min = filters.min === "" || filters.min == null ? 0 : Number(filters.min);
     const max = filters.max === "" || filters.max == null ? Infinity : Number(filters.max);
@@ -159,5 +164,5 @@
     return `https://wa.me/${whatsapp}?text=${encodeURIComponent(quoteMessage(cart, details))}`;
   }
 
-  return { PAYMENT_METHODS, options, formatPrice, subtotal, add, restoreCart, changeQuantity, matchingOptions, filterProducts, quoteMessage, quoteUrl };
+  return { MAX_QUANTITY, setQuantity, PAYMENT_METHODS, options, formatPrice, subtotal, add, restoreCart, changeQuantity, matchingOptions, filterProducts, quoteMessage, quoteUrl };
 });
