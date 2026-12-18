@@ -1,0 +1,15 @@
+{% for product in products %}
+<article class="card show">
+  <a class="card-img-button" href="{{ product.url }}" aria-label="Ver ficha de {{ product.nombre }}">
+    <img class="card-img" src="{{ product.fotos.0.preview_url }}" alt="{{ product.fotos.0.alt }}" loading="lazy" decoding="async" width="480" height="480">
+    {% if product.fotos|length > 1 %}<span class="card-photo-count">{{ product.fotos|length }} fotos</span>{% endif %}
+  </a>
+  <div class="card-body">
+    {% if product.destacado %}<p class="featured-label">Destacado</p>{% endif %}
+    <h3><a href="{{ product.url }}">{{ product.nombre }}</a></h3>
+    <p class="card-meta">{{ product.categoria_nombre }}{% if product.material %} · {{ product.material }}{% endif %}</p>
+    <p class="card-price"><small>Desde</small><span>{{ product.min_price }}</span></p>
+    <a class="btn-agregar" href="{{ product.url }}">Ver medidas y precios</a>
+  </div>
+</article>
+{% empty %}<p class="empty">Por el momento no hay productos publicados.</p>{% endfor %}

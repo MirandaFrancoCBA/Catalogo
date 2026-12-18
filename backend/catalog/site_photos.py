@@ -30,7 +30,7 @@ def original_site_photos():
     return parser.photos
 
 
-def render_site_photos(html):
+def render_site_photos(html, request=None):
     """Choose active photos before the browser starts loading image resources."""
     photos = {p.slot: p for p in SitePhoto.objects.filter(is_active=True).defer("data")}
     pattern = re.compile(r'(<img data-site-image="([^"]+)") src="[^"]*" alt="[^"]*"([^>]*?)>')
@@ -43,4 +43,12 @@ def render_site_photos(html):
         src = reverse("site-photo", args=[photo.pk, photo.sha256])
         return match[1] + str(format_html(' src="{}" alt="{}" width="{}" height="{}"', src, photo.alt_text, photo.width, photo.height)) + attrs + ">"
 
-    return pattern.sub(replace, html)
+    html = pattern.sub(replace, html)
+    hero = photos.get("hero")
+    if hero and request is not None:
+        source = request.build_absolute_uri("/img/IMG_6113-scaled.jpg")
+        target = request.build_absolute_uri(reverse("site-photo", args=[hero.pk, hero.sha256]))
+        html = html.replace(source, target)
+        html = re.sub(r'<meta property="og:image:alt" content="[^"]*">', lambda _:
+                      str(format_html('<meta property="og:image:alt" content="{}">', hero.alt_text)), html)
+    return html

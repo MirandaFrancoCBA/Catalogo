@@ -37,10 +37,13 @@ async function run() {
       // Never submit a real WhatsApp message from a test.
       await page.addInitScript(() => { window.__quoteUrl = null; window.open = url => { window.__quoteUrl = url; return null; }; });
       await page.goto(base + "/");
-      await page.waitForSelector("#catalogo article");
+      await page.waitForSelector("#catalogo article button.btn-agregar");
       assert.equal(await page.locator("#catalogo article").count(), 12);
       if (externalBase) {
-        assert.ok(requests.some(url => url.endsWith("/api/catalogo/")), "database catalog requested");
+        assert.ok(!requests.some(url => url.endsWith("/api/catalogo/")), "server-rendered catalog avoids duplicate API request");
+        assert.equal(await page.locator("#catalog-initial-data").count(), 1);
+        const api = await (await page.request.get(base + "/api/catalogo/")).json();
+        assert.equal(api.length, 12);
         assert.ok(!requests.some(url => url.endsWith("/data/productos.json")), "dynamic site must not read legacy JSON");
         const cover = page.locator("#catalogo article img").first();
         assert.match(await cover.getAttribute("src"), /^\/fotos\/.+\/mini-v1\.webp$/);
@@ -62,6 +65,8 @@ async function run() {
       if (externalBase) {
         assert.match(await page.locator("#modal-img").getAttribute("src"), /^\/fotos\/\d+\/[a-f0-9]+\.webp$/);
         assert.match(await page.locator("#modal-thumbs img").first().getAttribute("src"), /mini-v1\.webp$/);
+        assert.match(await page.locator("#modal-detail-link").getAttribute("href"), /^\/productos\/2\//);
+        assert.ok(await page.locator("#modal-detail-link").isVisible());
       }
       if (await page.locator("#modal-thumbs button").count() > 1) {
         assert.match(await page.locator("#gallery-count").textContent(), /de/);
@@ -88,7 +93,7 @@ async function run() {
       await page.keyboard.press("Escape");
       assert.equal(await page.locator("#main-content").evaluate(el => el.inert), false);
       await page.reload();
-      await page.waitForSelector("#catalogo article");
+      await page.waitForSelector("#catalogo article button.btn-agregar");
       await page.locator("#btn-carrito-toggle").click();
       assert.equal(await page.locator("#carrito-items .carrito-item").count(), 2);
       await page.keyboard.press("Escape");
@@ -124,25 +129,57 @@ async function run() {
       assert.match(wholesale, /Total pendiente de confirmar/);
       await page.keyboard.press("Escape");
       await page.reload();
-      await page.waitForSelector("#catalogo article");
+      await page.waitForSelector("#catalogo article button.btn-agregar");
       assert.equal(await page.locator('[data-mode-choice="wholesale"]').getAttribute("aria-pressed"), "true");
       assert.equal(await page.locator("#cart-count").textContent(), "25");
       await page.locator('[data-mode-choice="retail"]').click();
       assert.equal(await page.locator("#cart-count").textContent(), "2");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "horizontal overflow with mode selector");
+      if (externalBase) {
+        const detail = page.locator("#catalogo article h3 a").first();
+        const href = await detail.getAttribute("href");
+        assert.match(href, /^\/productos\/\d+\/[a-z0-9_-]+\/$/);
+        await detail.click();
+        await page.waitForLoadState("load");
+        assert.ok(await page.locator(".detail-heading h1").isVisible());
+        assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), base + href);
+        assert.ok(await page.locator(".detail-prices tbody tr").count() > 0);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "product detail overflow");
+        await page.getByRole("link", {name:"Elegir cantidades en el catálogo"}).click();
+        await page.locator("#modal .quantity-input").first().waitFor({state:"visible"});
+        await page.locator("#modal-close").click();
+        // Clear the query parameter before testing restored filters.
+        await page.goto(base + "/");
+        await page.waitForSelector("#catalogo article button.btn-agregar");
+        if (viewport.width === 320) {
+          const noJS = await browser.newPage({viewport, javaScriptEnabled:false});
+          await noJS.goto(base + "/");
+          assert.equal(await noJS.locator("#catalogo article h3 a").count(), 12);
+          await noJS.locator("#catalogo article h3 a").first().click();
+          assert.ok(await noJS.locator(".detail-heading h1").isVisible());
+          assert.ok(await noJS.getByRole("link", {name:"Consultar por WhatsApp"}).isVisible());
+          await noJS.close();
+        }
+      }
       // Exercise the public UI with configured commercial data without modifying the test database.
       if (externalBase && viewport.width === 390) {
-        await page.route("**/api/catalogo/", async route => {
+        await page.route(base + "/", async route => {
           const response = await route.fetch();
-          const payload = await response.json();
-          const product = payload.find(p => p.id === 2);
-          product.colecciones = [{slug:"prueba-coleccion", nombre:"Colección prueba"}];
-          product.destacado = true;
-          product.opciones = product.opciones.map(o => ({...o, wholesale_price: 1234}));
-          await route.fulfill({response, json:payload});
+          const html = await response.text();
+          const updated = html.replace(/(<script id="catalog-initial-data" type="application\/json">)([\s\S]*?)(<\/script>)/,
+            (_, start, json, end) => {
+              const payload = JSON.parse(json);
+              const product = payload.find(p => p.id === 2);
+              product.colecciones = [{slug:"prueba-coleccion", nombre:"Colección prueba"}];
+              product.destacado = true;
+              product.opciones = product.opciones.map(o => ({...o, wholesale_price:1234}));
+              return start + JSON.stringify(payload) + end;
+            });
+          assert.notEqual(updated, html);
+          await route.fulfill({response, body:updated});
         });
         await page.reload();
-        await page.waitForSelector("#catalogo article");
+        await page.waitForSelector("#catalogo article button.btn-agregar");
         assert.match(await page.locator("#catalogo article").first().textContent(), /Destacado/);
         assert.match(await page.locator("#catalogo article").first().textContent(), /Colección prueba/);
         await page.locator("#filtro-coleccion").selectOption("prueba-coleccion");
