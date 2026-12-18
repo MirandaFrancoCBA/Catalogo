@@ -213,3 +213,21 @@ test("quote destination uses the configured WhatsApp and rejects injected URLs",
     assert.throws(() => core.quoteUrl(cart, {}, number), /WhatsApp inválido/);
   }
 });
+
+test("direct bulk quantity updates preserve mode, prices and quote totals", () => {
+  const cart = core.add([], products, maceta.id, raw.key, 24);
+  assert.equal(core.subtotal(cart), raw.price * 24);
+  const updated = core.setQuantity(cart, maceta.id, raw.key, 120);
+  assert.equal(cart[0].quantity, 24);
+  assert.equal(core.subtotal(updated), raw.price * 120);
+  assert.match(core.quoteMessage(updated), /x120/);
+  for (const invalid of [0, -1, 1000, 1.5, NaN, "30"]) {
+    assert.equal(core.setQuantity(updated, maceta.id, raw.key, invalid), updated);
+  }
+  assert.equal(core.setQuantity(updated, maceta.id, raw.key, core.MAX_QUANTITY)[0].quantity, 999);
+  const wholesale = core.setQuantity(core.add([], products, maceta.id, raw.key, 15, "wholesale"), maceta.id, raw.key, 50);
+  assert.equal(wholesale[0].quantity, 50);
+  assert.equal(wholesale[0].price, null);
+  assert.equal(core.subtotal(wholesale), null);
+  assert.match(core.quoteMessage(wholesale, {mode:"wholesale"}), /x50 — Precio a confirmar/);
+});

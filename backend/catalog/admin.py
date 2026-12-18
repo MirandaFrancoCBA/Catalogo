@@ -7,6 +7,7 @@ from django.shortcuts import redirect
 from django.urls import path, reverse
 from django.utils.html import format_html
 
+from .admin_prices import bulk_prices_view
 from .forms import ProductImageForm, ProductImageFormSet, SitePhotoForm, VariantForm
 from .models import Category, Collection, Product, ProductImage, SitePhoto, Variant, SiteContent, Notice
 from .site_photos import original_site_photos
@@ -89,6 +90,12 @@ class ProductAdmin(admin.ModelAdmin):
         ("Información del producto", {"fields": ("name", "slug", "category", "collections", "model_type", "material", "description")}),
         ("Publicación", {"fields": ("is_published", "featured", "position")}),
     )
+
+    def get_urls(self):
+        return [path("precios/", self.admin_site.admin_view(self.bulk_prices), name="catalog_product_bulk_prices")] + super().get_urls()
+
+    def bulk_prices(self, request):
+        return bulk_prices_view(self, request)
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
         if db_field.name == "collections":

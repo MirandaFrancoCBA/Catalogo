@@ -21,7 +21,7 @@ async function verify() {
       await page.locator("#id_password").fill(password);
       await page.locator("#login-form input[type='submit']").click();
       await page.locator(".dashboard-card").first().waitFor();
-      assert.equal(await page.locator(".dashboard-card").count(),6);
+      assert.equal(await page.locator(".dashboard-card").count(),7);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),true,"dashboard overflow");
       await page.getByRole("link",{name:"Ver galería",exact:true}).click();
       await page.locator(".site-photo-card").first().waitFor();
@@ -109,6 +109,28 @@ async function verify() {
         width: window.innerWidth, scroll: document.documentElement.scrollWidth
       }));
       assert.ok(dimensions.scroll <= dimensions.width + 1, "product edit form overflow: " + JSON.stringify(dimensions));
+      await page.goto(base + "/admin/");
+      await page.getByRole("link", {name:"Ajustar precios", exact:true}).click();
+      await page.locator("#id_product").selectOption("1");
+      await page.locator("#id_percentage").fill("10");
+      await page.locator("#id_rounding").selectOption("1");
+      const before = await (await page.request.get(base + "/api/catalogo/")).json();
+      await page.getByRole("button", {name:"Calcular vista previa", exact:true}).click();
+      await page.locator(".bulk-result").first().waitFor();
+      assert.match(await page.locator(".bulk-preview").innerText(), /A consultar/);
+      assert.match(await page.locator(".bulk-preview").innerText(), /3\.200 → /);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "bulk prices overflow");
+      assert.deepEqual(await (await page.request.get(base + "/api/catalogo/")).json(), before);
+      if (viewport.width === 320) {
+        await page.getByRole("button", {name:/Confirmar.*cambios/}).click();
+        await page.locator(".messagelist .success").waitFor();
+        const after = await (await page.request.get(base + "/api/catalogo/")).json();
+        const oldProduct = before.find(p => p.id === 1);
+        const newProduct = after.find(p => p.id === 1);
+        assert.deepEqual(newProduct.opciones.map(o => o.price), oldProduct.opciones.map(o => Math.round(o.price * 1.1)));
+        assert.deepEqual(newProduct.opciones.map(o => o.wholesale_price), oldProduct.opciones.map(o => o.wholesale_price === null ? null : Math.round(o.wholesale_price * 1.1)));
+        assert.deepEqual(after.filter(p => p.id !== 1), before.filter(p => p.id !== 1));
+      }
       await page.close();
       console.log("Admin browser passed: " + viewport.width + "×" + viewport.height);
     }

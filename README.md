@@ -13,7 +13,8 @@ Catálogo comercial de El Laberinto, Bialet Massé, Córdoba. Presenta macetas, 
 - Metadatos básicos y datos estructurados del local para facilitar su descubrimiento.
 
 - Exploración por nombre, categoría, tipo, terminación, precio y orden.
-- Galería y selección de variantes con precios específicos.
+- Galería y selección de variantes con precios específicos y cantidades editables (1 a 999 por variante).
+- Ajuste masivo de precios por producto, categoría o catálogo desde el administrador, con vista previa y confirmación.
 - Modo minorista y mayorista con listas de consulta independientes. Los precios mayoristas sin cargar se muestran como «A consultar» y no se calculan totales incompletos.
 - Colecciones activas y productos destacados configurables desde la administración; aparecen al estar asociados a productos publicados.
 - Textos principales, horarios, contactos y promociones programables desde la administración, sin modificar HTML ni JSON.
