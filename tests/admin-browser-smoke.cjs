@@ -105,7 +105,10 @@ async function verify() {
       assert.match(await row.locator("[data-photo-preview] img").getAttribute("src"),/^blob:/);
       await row.locator("[data-photo-preview] img").evaluate(img => img.decode());
       assert.ok(await page.locator("#variants-group .field-retail_price input").first().isVisible());
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "product edit form overflow");
+      const dimensions = await page.evaluate(() => ({
+        width: window.innerWidth, scroll: document.documentElement.scrollWidth
+      }));
+      assert.ok(dimensions.scroll <= dimensions.width + 1, "product edit form overflow: " + JSON.stringify(dimensions));
       await page.close();
       console.log("Admin browser passed: " + viewport.width + "×" + viewport.height);
     }

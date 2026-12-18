@@ -108,8 +108,11 @@ a.panel-primary:hover, a.panel-primary:focus-visible { background: var(--button-
 #variants-group .field-position input { width: 58px; }
 #variants-group .field-finish select { max-width: 140px; }
 #variants-group .tabular table { width: 100%; }
-@media (max-width: 1100px) {
-  #variants-group .tabular table, #variants-group .tabular tbody { display: block; }
+.model-product.change-form :is(#content, #content-main, #product_form, #variants-group, #variants-group .tabular) { min-width: 0; }
+#variants-group .tabular { max-width: 100%; overflow-x: auto; }
+@media (max-width: 1450px) {
+  #variants-group .tabular { overflow-x: visible; }
+  #variants-group .tabular table, #variants-group .tabular tbody { display: block; width: 100%; max-width: 100%; }
   #variants-group .tabular thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #variants-group .tabular tr.form-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; border-bottom: 1px solid var(--panel-border); }
   #variants-group .tabular tr.empty-form { display: none; }
