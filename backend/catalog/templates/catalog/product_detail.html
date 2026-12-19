@@ -52,7 +52,7 @@
         {% if product.material %}<p><strong>Material:</strong> {{ product.material }}</p>{% endif %}
         {% if entry.colecciones %}<p><strong>Colecciones:</strong> {% for collection in entry.colecciones %}{{ collection.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
         <h2>Medidas y precios</h2>
-        <p class="detail-note">Valores por unidad en pesos argentinos. Disponibilidad y precio final a confirmar.</p>
+        <p class="detail-note">Valores por unidad en pesos argentinos. Disponibilidad y precio final a confirmar. El precio mayorista requiere una compra mínima de {{ wholesale_minimum_text }} con el descuento aplicado.</p>
         <table class="detail-prices">
           <thead><tr><th scope="col">Variante</th><th scope="col">Minorista</th><th scope="col">Mayorista</th></tr></thead>
           <tbody>{% for option in options %}<tr><th scope="row">{{ option.label }}</th><td>{{ option.retail_text }}</td><td>{{ option.wholesale_text }}</td></tr>{% endfor %}</tbody>

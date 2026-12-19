@@ -174,8 +174,9 @@ test("wholesale uses only explicitly configured prices, including zero", () => {
 test("wholesale quote never invents a subtotal for missing prices", () => {
   let cart = core.add([], [commercial], 40, "a", 3, "wholesale");
   assert.equal(core.subtotal(cart), 2400);
-  assert.match(core.quoteMessage(cart, {mode:"wholesale"}), /consulta mayorista/);
-  assert.match(core.quoteMessage(cart, {mode:"wholesale"}), /Total estimado:/);
+  assert.throws(() => core.quoteMessage(cart, {mode:"wholesale"}), /mínima mayorista/);
+  assert.match(core.quoteMessage(cart, {mode:"wholesale", wholesaleMinimum:2400}), /consulta mayorista/);
+  assert.match(core.quoteMessage(cart, {mode:"wholesale", wholesaleMinimum:2400}), /Total estimado:/);
   cart = core.add(cart, [commercial], 40, "b", 2, "wholesale");
   assert.equal(core.subtotal(cart), null);
   const message = core.quoteMessage(cart, {mode:"wholesale", payment:"Efectivo"});
@@ -241,4 +242,16 @@ test("consultation drawer keeps the submit button bound to the quote form and pr
   assert.match(html, /<textarea id="quote-message" readonly/);
   assert.match(html, /id="quick-cart"[^>]+aria-controls="carrito-lateral"[^>]+hidden/);
   assert.match(html, /id="active-filters"[^>]+hidden/);
+});
+
+test("wholesale minimum uses the discounted total, accepts equality and rejects below minimum", () => {
+  const items = [{name:"Maceta",variant:"Grande",price:7000,quantity:28}];
+  assert.deepEqual(core.wholesaleStatus(items), {minimum:200000,total:196000,remaining:4000,status:"below"});
+  assert.throws(() => core.quoteMessage(items, {mode:"wholesale"}), /mínima mayorista/);
+  assert.match(core.quoteMessage(items, {mode:"retail"}), /Total estimado/);
+  const exact = [{...items[0],price:10000,quantity:20}];
+  assert.equal(core.wholesaleStatus(exact).status,"eligible");
+  assert.match(core.quoteMessage(exact, {mode:"wholesale"}), /alcanzada/);
+  assert.throws(() => core.quoteMessage(exact, {mode:"wholesale",wholesaleMinimum:250000}), /mínima mayorista/);
+  assert.equal(core.wholesaleStatus([{...items[0],price:null}]).status, "pending");
 });

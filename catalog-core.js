@@ -8,6 +8,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   const PAYMENT_METHODS = Object.freeze(["A coordinar", "Efectivo", "Transferencia bancaria", "Efectivo y transferencia bancaria"]);
   const MAX_QUANTITY = 999;
+  const DEFAULT_WHOLESALE_MINIMUM = 200000;
 
   function normalize(value) {
     return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -61,6 +62,13 @@
 
   function subtotal(cart) {
     return cart.some(item => !price(item.price)) ? null : cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  }
+
+  function wholesaleStatus(cart, minimum = DEFAULT_WHOLESALE_MINIMUM) {
+    if (!Number.isSafeInteger(minimum) || minimum < 1) minimum = DEFAULT_WHOLESALE_MINIMUM;
+    const total = subtotal(cart);
+    return { minimum, total, remaining: total == null ? null : Math.max(0, minimum - total),
+      status: total == null ? "pending" : total >= minimum ? "eligible" : "below" };
   }
 
   function findOption(products, id, key, legacyLabel, mode) {
@@ -140,9 +148,11 @@
     }
   }
 
-  function quoteMessage(cart, { name = "", note = "", payment = "A coordinar", mode = "retail" } = {}) {
+  function quoteMessage(cart, { name = "", note = "", payment = "A coordinar", mode = "retail", wholesaleMinimum = DEFAULT_WHOLESALE_MINIMUM } = {}) {
     if (!cart.length) throw new Error("El carrito está vacío");
     if (!PAYMENT_METHODS.includes(payment)) throw new Error("Medio de pago inválido");
+    const wholesale = mode === "wholesale" ? wholesaleStatus(cart, wholesaleMinimum) : null;
+    if (wholesale?.status === "below") throw new Error("No alcanza la compra mínima mayorista");
     const items = cart.map(item =>
       `• ${item.name} — ${item.variant} x${item.quantity} — ${price(item.price) ? formatPrice(item.price * item.quantity) : "Precio a confirmar"}`).join("\n");
     return [
@@ -152,6 +162,7 @@
       items,
       "",
       subtotal(cart) == null ? "Total pendiente de confirmar" : `Total estimado: ${formatPrice(subtotal(cart))}`,
+      wholesale ? (wholesale.status === "pending" ? `Mínimo mayorista de ${formatPrice(wholesale.minimum)} con descuento aplicado, pendiente de verificar.` : `Compra mínima mayorista de ${formatPrice(wholesale.minimum)} alcanzada (total con descuento).`) : "",
       "Entrega: retiro en el local (Bialet Massé)",
       `Pago: ${payment === "A coordinar" ? "A coordinar (efectivo o transferencia)" : payment}`,
       note.trim() ? `Aclaraciones: ${note.trim()}` : "",
@@ -164,5 +175,5 @@
     return `https://wa.me/${whatsapp}?text=${encodeURIComponent(quoteMessage(cart, details))}`;
   }
 
-  return { MAX_QUANTITY, setQuantity, PAYMENT_METHODS, options, formatPrice, subtotal, add, restoreCart, changeQuantity, matchingOptions, filterProducts, quoteMessage, quoteUrl };
+  return { MAX_QUANTITY, DEFAULT_WHOLESALE_MINIMUM, wholesaleStatus, setQuantity, PAYMENT_METHODS, options, formatPrice, subtotal, add, restoreCart, changeQuantity, matchingOptions, filterProducts, quoteMessage, quoteUrl };
 });

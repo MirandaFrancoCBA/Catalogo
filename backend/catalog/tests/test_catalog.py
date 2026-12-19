@@ -231,7 +231,8 @@ class ImportTestCase(TestCase):
         variant.refresh_from_db()
         self.assertEqual(variant.retail_price, 12345)
         self.assertEqual(ProductImage.objects.count(), 27)
-        self.assertEqual(Variant.objects.filter(wholesale_price__isnull=False).count(), 0)
+        self.assertEqual(Variant.objects.filter(wholesale_price__isnull=False).count(), 93)
+        self.assertEqual(variant.wholesale_price, 2240)
 
 
 class SitePhotoTestCase(TestCase):

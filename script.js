@@ -5,6 +5,8 @@ const byId = id => document.getElementById(id);
 let products = [];
 let cart = [];
 let catalogMode = "retail";
+const configuredMinimum = Number(document.querySelector('meta[name="wholesale-minimum"]')?.content);
+const wholesaleMinimum = Number.isSafeInteger(configuredMinimum) && configuredMinimum > 0 ? configuredMinimum : core.DEFAULT_WHOLESALE_MINIMUM;
 const modeCarts = { retail: null, wholesale: null };
 let catalogReady = false;
 let activeProduct = null;
@@ -39,7 +41,7 @@ function switchMode(mode) {
     control.setAttribute("aria-pressed", String(control.dataset.modeChoice === mode));
   });
   byId("mode-note").textContent = wholesale
-    ? "Precios mayoristas por unidad cuando estén definidos. Consultá cantidades y condiciones."
+    ? `Precios mayoristas por unidad. Compra mínima de ${core.formatPrice(wholesaleMinimum)} con descuento aplicado.`
     : "Precios minoristas por unidad.";
   byId("cart-title").textContent = wholesale ? "Mi consulta mayorista" : "Mi consulta minorista";
   byId("carrito-lateral").setAttribute("aria-label", byId("cart-title").textContent);
@@ -184,7 +186,17 @@ function renderCartSummary() {
   byId("cart-count").textContent = count;
   byId("modal-quantity").textContent = count ? `${unitLabel(count)} en tu consulta` : "Tu consulta está vacía";
   byId("modal-total").textContent = count ? core.formatPrice(total) : "";
-  byId("btn-cotizar").disabled = !catalogReady || !cart.length;
+  const progress = byId("wholesale-progress");
+  progress.hidden = catalogMode !== "wholesale";
+  const rule = core.wholesaleStatus(cart, wholesaleMinimum);
+  if (!progress.hidden) {
+    progress.textContent = rule.status === "pending"
+      ? `Falta confirmar precios para verificar el mínimo de ${core.formatPrice(rule.minimum)}.`
+      : rule.status === "eligible"
+        ? `Alcanzaste la compra mínima mayorista de ${core.formatPrice(rule.minimum)}.`
+        : `Te faltan ${core.formatPrice(rule.remaining)} para la compra mínima mayorista de ${core.formatPrice(rule.minimum)}.`;
+  }
+  byId("btn-cotizar").disabled = !catalogReady || !cart.length || (catalogMode === "wholesale" && rule.status === "below");
   updateQuickCart();
   renderModalSelection();
   refreshQuotePreview();
@@ -245,13 +257,14 @@ function quoteDetails() {
     name: byId("nombre").value,
     note: byId("nota").value,
     payment: byId("metodo-pago").value,
-    mode: catalogMode
+    mode: catalogMode,
+    wholesaleMinimum
   };
 }
 
 function refreshQuotePreview() {
   const preview = byId("quote-preview");
-  preview.hidden = !catalogReady || !cart.length;
+  preview.hidden = !catalogReady || !cart.length || (catalogMode === "wholesale" && core.wholesaleStatus(cart, wholesaleMinimum).status === "below");
   if (preview.hidden) {
     preview.open = false;
     byId("quote-message").value = "";
@@ -261,7 +274,7 @@ function refreshQuotePreview() {
 }
 
 async function copyQuote() {
-  if (!catalogReady || !cart.length) return;
+  if (!catalogReady || !cart.length || byId("btn-cotizar").disabled) return;
   refreshQuotePreview();
   const field = byId("quote-message");
   try {
@@ -279,7 +292,7 @@ async function copyQuote() {
 
 function submitQuote(event) {
   event.preventDefault();
-  if (!catalogReady || !cart.length) return;
+  if (!catalogReady || !cart.length || byId("btn-cotizar").disabled) return;
   try {
     const url = core.quoteUrl(cart, quoteDetails(), document.querySelector('meta[name="site-whatsapp"]')?.content);
     // No message is sent automatically; WhatsApp opens with the editable draft.

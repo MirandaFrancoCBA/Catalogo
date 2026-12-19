@@ -192,10 +192,10 @@ async function run() {
       await page.locator('[data-mode-choice="wholesale"]').click();
       assert.equal(await page.locator("#cart-count").textContent(), "0");
       assert.equal(await page.locator('[data-mode-choice="wholesale"]').getAttribute("aria-pressed"), "true");
-      assert.match(await page.locator("#catalogo article .card-price").first().textContent(), /A consultar/);
+      assert.match(await page.locator("#catalogo article .card-price").first().textContent(), externalBase ? /2\.240/ : /A consultar/);
       await page.locator("#buscador").fill("conica");
       await page.getByRole("button", {name:"Ver medidas y precios"}).click();
-      assert.match(await page.locator("#modal-precio").textContent(), /A consultar/);
+      assert.match(await page.locator("#modal-precio").textContent(), externalBase ? /4\.550/ : /A consultar/);
       const bulkInput = page.getByRole("spinbutton", {name:"Cantidad de 15 cm · Pintado", exact:true});
       await bulkInput.fill("0");
       await page.getByRole("button", {name:"Agregar 15 cm · Pintado", exact:true}).click();
@@ -219,7 +219,20 @@ async function run() {
       await bulkCartInput.fill("0");
       await bulkCartInput.press("Tab");
       assert.equal(await bulkCartInput.inputValue(), "25");
-      assert.equal(await page.locator("#total").textContent(), "A consultar");
+      if (externalBase) {
+        assert.match(await page.locator("#total").textContent(), /113\.750/);
+        assert.match(await page.locator("#wholesale-progress").textContent(), /86\.250/);
+        assert.ok(await page.locator("#btn-cotizar").isDisabled());
+        assert.ok(await page.locator("#quote-preview").isHidden());
+        await bulkCartInput.fill("44");
+        await bulkCartInput.press("Tab");
+        assert.match(await page.locator("#total").textContent(), /200\.200/);
+        assert.match(await page.locator("#wholesale-progress").textContent(), /Alcanzaste/);
+        assert.ok(await page.locator("#btn-cotizar").isEnabled());
+      } else {
+        assert.equal(await page.locator("#total").textContent(), "A consultar");
+        assert.match(await page.locator("#wholesale-progress").textContent(), /Falta confirmar/);
+      }
       const wholesaleMetric = externalBase ? eventResponse("quote_wholesale") : null;
       await page.locator("#btn-cotizar").click();
       if (wholesaleMetric) {
@@ -229,14 +242,14 @@ async function run() {
       }
       const wholesale = new URL(await page.evaluate(() => window.__quoteUrl)).searchParams.get("text");
       assert.match(wholesale, /consulta mayorista/);
-      assert.match(wholesale, /Pintado x25/);
-      assert.match(wholesale, /Precio a confirmar/);
-      assert.match(wholesale, /Total pendiente de confirmar/);
+      assert.match(wholesale, externalBase ? /Pintado x44/ : /Pintado x25/);
+      assert.match(wholesale, externalBase ? /200\.200/ : /Precio a confirmar/);
+      assert.match(wholesale, externalBase ? /alcanzada/ : /Total pendiente de confirmar/);
       await page.keyboard.press("Escape");
       await page.reload();
       await page.waitForSelector("#catalogo article button.btn-agregar");
       assert.equal(await page.locator('[data-mode-choice="wholesale"]').getAttribute("aria-pressed"), "true");
-      assert.equal(await page.locator("#cart-count").textContent(), "25");
+      assert.equal(await page.locator("#cart-count").textContent(), externalBase ? "44" : "25");
       await page.locator('[data-mode-choice="retail"]').click();
       assert.equal(await page.locator("#cart-count").textContent(), "2");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "horizontal overflow with mode selector");
@@ -302,7 +315,7 @@ async function run() {
         assert.match(await page.locator("#modal-precio").textContent(), /1\.234/);
         await page.locator("#modal-close").click();
         await page.locator("#btn-carrito-toggle").click();
-        assert.match(await page.locator("#total").textContent(), /30\.850/);
+        assert.match(await page.locator("#total").textContent(), /54\.296/);
         await page.keyboard.press("Escape");
         await page.locator("#filtro-coleccion").selectOption("");
         await page.locator("#filtro-destacados").selectOption("featured");

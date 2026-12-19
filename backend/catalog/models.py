@@ -189,6 +189,7 @@ class SiteContent(models.Model):
     catalog_title = models.CharField("título del catálogo", max_length=80, default="Nuestro catálogo")
     catalog_description = models.CharField("introducción al catálogo", max_length=240, default="Elegí una pieza para ver sus medidas, terminaciones y precios.")
     wholesale_title = models.CharField("título de mayoristas", max_length=100, default="Una variedad de piezas para tu negocio.")
+    wholesale_minimum = models.PositiveIntegerField("compra mínima mayorista (ARS)", default=200_000, validators=[MinValueValidator(1), MaxValueValidator(999_999_999)], help_text="Monto mínimo del total mayorista, después del descuento.")
     wholesale_description = models.TextField("condiciones de venta mayorista", max_length=1200, default="Si tenés un vivero, una tienda de decoración o revendés productos, consultanos por modelos, disponibilidad y condiciones mayoristas. Comprá directo de fábrica y coordiná el retiro.")
     visit_title = models.CharField("título de visitas", max_length=100, default="¿Venís a las sierras? Pasá a visitarnos.")
     visit_description = models.TextField("información para visitantes", max_length=800, default="Estamos en Bialet Massé, Córdoba. Podés elegir los productos desde el catálogo, confirmar disponibilidad y retirarlos personalmente en el local.")
