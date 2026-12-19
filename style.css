@@ -142,6 +142,13 @@ textarea { resize: vertical; min-height: 85px; }
 .footer-grid > div > a:not(.brand) { display: block; font-size: .88rem; color: #dddcca; margin-top: 8px; overflow-wrap: anywhere; }
 .footer-grid > div > a:hover { text-decoration: underline; }
 .footer-brand .brand-name { font-size: 2rem; }
+/* A compact, clearly separated referral to the site's developer. */
+.developer-credit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 26px; border: 1px solid #64715d; border-radius: 10px; padding: clamp(15px, 3vw, 23px); margin-top: 28px; background: #ffffff08; }
+.developer-copy { flex: 1 1 240px; min-width: 0; }
+.developer-copy strong { color: var(--footer-ink); font-size: 1.03rem; line-height: 1.35; }
+.developer-copy p { color: #dddcca; margin-top: 5px; font-size: .82rem; line-height: 1.5; }
+.developer-link { display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 10px 15px; border: 1px solid #b9c3a7; border-radius: 6px; min-height: 44px; color: var(--footer-ink); max-width: 100%; font-weight: 650; font-size: .88rem; }
+.developer-link:hover, .developer-link:focus-visible { background: #ffffff15; text-decoration: underline; }
 .footer-bottom { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #52604e; margin-top: 35px; padding-block: 16px 0; font-size: .72rem; gap: 12px; color: #dddcca; }
 .back-top { padding: 8px 0; color: inherit; font-size: .78rem; }
 .cart-backdrop { background: #181e18a6; position: fixed; inset: 0; z-index: 100; }

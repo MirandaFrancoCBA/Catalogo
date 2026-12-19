@@ -139,6 +139,7 @@ test("landing has dedicated catalog, wholesale and local pickup navigation", () 
   assert.equal(structured["@type"], "LocalBusiness");
   assert.equal(structured.address.addressLocality, "Bialet Massé");
   assert.doesNotMatch(html, /cdn\.jsdelivr\.net/);
+  assert.match(html, /<footer[\s\S]*?class="developer-link" href="https:\/\/massedev-ar\.github\.io\/\?utm_source=el_laberinto&amp;utm_medium=referral&amp;utm_campaign=portfolio"/);
 });
 
 test("database catalog options preserve keys, labels, prices and legacy cart compatibility", () => {

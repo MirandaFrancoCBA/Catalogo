@@ -26,6 +26,14 @@ async function verify() {
       await page.locator("#readiness-published").waitFor({state:"visible"});
       assert.equal(await page.locator("#readiness-published").innerText(), "12");
       assert.ok(await page.locator("#readiness-wholesale").isVisible());
+      const csvHref = await page.getByRole("link",{name:"Descargar lista CSV",exact:true}).getAttribute("href");
+      const csvResponse = await page.request.get(base + csvHref);
+      assert.equal(csvResponse.status(),200);
+      assert.match(csvResponse.headers()["content-disposition"],/el-laberinto-lista-precios\.csv/);
+      const csvBody = await csvResponse.text();
+      assert.match(csvBody,/Precio mayorista \(ARS\)/);
+      assert.match(csvBody,/Maceta Ollita;Macetas;15 cm · Crudo;15,00;Crudo;3200;2240;Sí;Sí/);
+      assert.equal(csvBody.trim().split(/\r?\n/).length,94);
       assert.ok(await page.locator('[href$="#variants-group"]').first().isVisible());
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),true,"readiness overflow");
       await page.goto(base + "/admin/");

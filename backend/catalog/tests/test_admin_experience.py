@@ -1,3 +1,4 @@
+import csv
 from io import StringIO
 
 from django.contrib.auth import get_user_model
@@ -7,7 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from catalog.images import optimize_image
-from catalog.models import Product, ProductImage, SitePhoto
+from catalog.models import Product, ProductImage, SitePhoto, Variant
 from catalog.site_photos import original_site_photos
 from .test_catalog import uploaded_photo
 
@@ -92,7 +93,6 @@ class AdminExperienceTests(TestCase):
         url = reverse("admin:catalog_product_readiness")
         response = self.client.get(url)
         self.assertEqual(response.context["pending_wholesale"], 0)
-        from catalog.models import Variant
         Variant.objects.update(wholesale_price=None)
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
@@ -138,5 +138,54 @@ class AdminExperienceTests(TestCase):
         self.assertNotContains(page, "Editar precios y medidas")
         self.assertNotContains(page, "Cambiar fotos")
         self.assertContains(page, "Ver producto")
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)
+
+    def test_csv_exports_prices_and_statuses_without_changing_catalog(self):
+        url = reverse("admin:catalog_product_price_list")
+        self.assertContains(self.client.get(reverse("admin:catalog_product_readiness")), url)
+        product = Product.objects.get(pk=1)
+        variant = product.variants.first()
+        initial = self.client.get(url)
+        self.assertEqual(initial.status_code, 200)
+        self.assertEqual(initial["Content-Type"], "text/csv; charset=utf-8")
+        self.assertIn("el-laberinto-lista-precios.csv", initial["Content-Disposition"])
+        self.assertIn("no-store", initial["Cache-Control"])
+        self.assertTrue(initial.content.startswith(b"\xef\xbb\xbf"))
+        rows = list(csv.DictReader(StringIO(initial.content.decode("utf-8-sig")), delimiter=";"))
+        self.assertEqual(len(rows), 93)
+        row = next(row for row in rows if row["ID variante"] == str(variant.pk))
+        self.assertEqual(row["Precio público (ARS)"], "3200")
+        self.assertEqual(row["Precio mayorista (ARS)"], "2240")
+        self.assertEqual(row["Medida (cm)"], "15,00")
+        self.assertEqual(row["Visible en catálogo"], "Sí")
+        variant.name = "  =SUM(1;2)"
+        variant.wholesale_price = None
+        variant.is_active = False
+        variant.save(update_fields=["name", "wholesale_price", "is_active"])
+        product.material = "@material"
+        product.save(update_fields=["material"])
+        response = self.client.get(url)
+        rows = list(csv.DictReader(StringIO(response.content.decode("utf-8-sig")), delimiter=";"))
+        row = next(row for row in rows if row["ID variante"] == str(variant.pk))
+        self.assertEqual(row["Variante"], "'  =SUM(1;2)")
+        self.assertEqual(row["Material"], "'@material")
+        self.assertEqual(row["Precio mayorista (ARS)"], "")
+        self.assertEqual(row["Variante activa"], "No")
+        self.assertEqual(row["Visible en catálogo"], "No")
+        variant.refresh_from_db()
+        self.assertEqual(variant.name, "  =SUM(1;2)")
+        self.assertIsNone(variant.wholesale_price)
+        self.assertEqual(self.client.post(url).status_code, 405)
+
+    def test_csv_download_respects_readiness_permissions(self):
+        url = reverse("admin:catalog_product_price_list")
+        viewer = get_user_model().objects.create_user("price-list-viewer", is_staff=True)
+        self.client.force_login(viewer)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        viewer.user_permissions.add(Permission.objects.get(codename="view_product"))
+        self.assertEqual(self.client.get(url).status_code, 403)
+        viewer.user_permissions.add(Permission.objects.get(codename="view_variant"))
+        self.assertEqual(self.client.get(url).status_code, 200)
         self.client.logout()
         self.assertEqual(self.client.get(url).status_code, 302)
