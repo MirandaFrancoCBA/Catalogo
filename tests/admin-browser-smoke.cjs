@@ -161,7 +161,6 @@ async function verify() {
         await page.goto(base + "/admin/");
         await page.getByRole("link",{name:"Agregar colección",exact:true}).click();
         await page.locator("#id_name").fill("Botánica de prueba CI");
-        await page.locator("#id_slug").fill("botanica-prueba-ci");
         await page.locator("#id_description").fill("Diseños florales de prueba.");
         await page.locator("#id_cover_alt_text").fill("Portada floral de prueba");
         await page.locator('input[name="products"][value="1"]').check();
@@ -180,7 +179,7 @@ async function verify() {
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "collection card overflow");
         await page.locator(".collection-card").click();
         await page.waitForSelector("#catalogo article button.btn-agregar");
-        assert.equal(await page.locator("#filtro-coleccion").inputValue(),"botanica-prueba-ci");
+        assert.equal(await page.locator("#filtro-coleccion").inputValue(),"botanica-de-prueba-ci");
         assert.equal(await page.locator("#catalogo article").count(),1);
         await page.locator("#btn-limpiar-filtros").click();
         assert.equal(await page.locator("#catalogo article").count(),12);
