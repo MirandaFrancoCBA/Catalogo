@@ -32,15 +32,21 @@ def original_site_photos():
 
 def render_site_photos(html, request=None):
     """Choose active photos before the browser starts loading image resources."""
-    photos = {p.slot: p for p in SitePhoto.objects.filter(is_active=True).defer("data")}
+    photos = {p.slot: p for p in SitePhoto.objects.filter(is_active=True).defer("data", "preview_data")}
     pattern = re.compile(r'(<img data-site-image="([^"]+)") src="[^"]*" alt="[^"]*"([^>]*?)>')
 
     def replace(match):
         photo = photos.get(match[2])
         if photo is None:
             return match[0]
-        attrs = re.sub(r'\s+(?:width|height)="[^"]*"', "", match[3])
+        # Never keep the original photo's srcset for a customized slot.
+        sizes = re.search(r'\ssizes="([^"]*)"', match[3])
+        attrs = re.sub(r'\s+(?:width|height|srcset|sizes)="[^"]*"', "", match[3])
         src = reverse("site-photo", args=[photo.pk, photo.sha256])
+        if 0 < photo.preview_width < photo.width and sizes:
+            preview = reverse("site-photo-preview", args=[photo.pk, photo.sha256])
+            attrs += str(format_html(' srcset="{} {}w, {} {}w" sizes="{}"',
+                                     preview, photo.preview_width, src, photo.width, sizes[1]))
         return match[1] + str(format_html(' src="{}" alt="{}" width="{}" height="{}"', src, photo.alt_text, photo.width, photo.height)) + attrs + ">"
 
     html = pattern.sub(replace, html)

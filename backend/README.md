@@ -104,3 +104,9 @@ La prueba de navegador del administrador usa una base temporal y comprueba la ga
 5. Utilizar Inspección de URLs y el informe Rendimiento para revisar indexación, impresiones, clics y consultas; Google puede tardar en procesar las nuevas URLs y no hay garantía de indexación o ranking.
 
 Si la variable no está configurada o no contiene un token válido, el sitio sigue funcionando normalmente, sin etiqueta de verificación.
+
+### Carga de fotos adaptada a la pantalla
+
+Las siete fotos originales de portada, categorías y mayoristas mantienen sus JPG para compatibilidad, vista del administrador y metadatos sociales. Los navegadores actuales eligen WebP de 480/800/1200 px de ancho para la portada y 360/640 px para las secciones según el tamaño real de la imagen y la densidad de pantalla. Para regenerar esas versiones tras cambiar un archivo original, ejecutá `python scripts/generate_site_images.py` desde la raíz y actualizá la versión de las URLs si cambia el contenido. Las fotos originales no se eliminan.
+
+Al subir o reemplazar una foto desde el administrador, el backend conserva la versión WebP completa y, cuando conviene, genera una variante de 640 px de ancho; ambas se versionan con el hash de la imagen. La portada personalizada nunca descarga la foto original del sitio por error. Las fotos pequeñas no se duplican, las imágenes de secciones siguen con carga diferida y las respuestas de fotos personalizadas admiten validación mediante ETag. Las fotos anteriores se procesan una sola vez al aplicar la migración 0006.

@@ -6,7 +6,7 @@ const path = require("node:path");
 const assert = require("node:assert/strict");
 
 const root = path.resolve(__dirname, "..");
-const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
 const server = createServer(async (req, res) => {
   try {
     const pathname = new URL(req.url, "http://localhost").pathname;
@@ -28,7 +28,7 @@ async function run() {
   try {
     browser = await chromium.launch({ headless: true });
     for (const viewport of [{width:1280,height:900},{width:390,height:844},{width:320,height:740}]) {
-      const page = await browser.newPage({viewport});
+      const page = await browser.newPage({viewport, deviceScaleFactor: viewport.width <= 720 ? 2 : 1});
       const errors = [];
       const requests = [];
       page.on("request", request => requests.push(request.url()));
@@ -52,7 +52,17 @@ async function run() {
         assert.ok(!requests.some(url => /\/fotos\/\d+\/[a-f0-9]+\.webp$/.test(url)), "full product photos must not load before opening the gallery");
         assert.ok(!requests.some(url => url.endsWith("/api/fotos-del-sitio/")), "site photos are selected in the HTML");
       }
-      assert.equal(await page.locator(".hero-image img").evaluate(img => img.complete && img.naturalWidth > 0), true);
+      const hero = page.locator(".hero-image img");
+      await hero.evaluate(img => img.decode());
+      assert.ok(await hero.evaluate(img => img.complete && img.naturalWidth > 0));
+      assert.match(await hero.evaluate(img => img.currentSrc), /img\/optimized\/v1\/hero-(480|800|1200)\.webp$/);
+      assert.ok(!requests.some(url => url.endsWith("/img/IMG_6113-scaled.jpg")), "modern browsers must not download the original heavy hero");
+      // Scroll through sections and confirm their real selected resources, not just the HTML.
+      for (const image of await page.locator("img[data-site-image]:not([data-site-image=hero])").all()) {
+        await image.scrollIntoViewIfNeeded();
+        await image.evaluate(img => img.decode());
+        assert.match(await image.evaluate(img => img.currentSrc), /img\/optimized\/v1\/.+-(360|640)\.webp$/);
+      }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "horizontal overflow");
       await page.locator('[data-category="fuentes"]').click();
       assert.equal(await page.locator("#catalogo article").count(), 3);

@@ -64,7 +64,9 @@ async function verify() {
         await page.goto(base + "/");
         await page.locator("#catalogo article button.btn-agregar").first().waitFor();
         assert.match(await page.locator(".hero-image img").getAttribute("src"), /^\/fotos-del-sitio\//);
-        assert.ok(!publicRequests.some(url => url.includes("/img/IMG_6113-scaled.jpg")), "custom hero must not load original photo");
+        await page.locator(".hero-image img").evaluate(img => img.decode());
+        assert.match(await page.locator(".hero-image img").evaluate(img => img.currentSrc), /\/fotos-del-sitio\//);
+        assert.ok(!publicRequests.some(url => url.includes("/img/IMG_6113-scaled.jpg") || url.includes("/img/optimized/v1/hero-")), "custom hero must not load either original or optimized fallback");
         assert.ok(!publicRequests.some(url => url.endsWith("/api/fotos-del-sitio/")));
         assert.match(await page.locator("#hero-title").innerText(), /Portada de prueba CI/);
         assert.match(await page.locator(".opening-hours").innerText(), /Lunes a sábado/);
