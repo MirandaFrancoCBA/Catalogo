@@ -288,3 +288,15 @@ class DailyQuoteMetric(models.Model):
         default_permissions = ("view",)
         verbose_name = "estadística diaria de consultas"
         verbose_name_plural = "estadísticas diarias de consultas"
+
+
+class AdminLoginWindow(models.Model):
+    """Short-lived, hashed client keys used only for the admin login throttle."""
+
+    key = models.CharField(max_length=64, primary_key=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    expires_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        # This infrastructure model is deliberately not exposed to catalog editors.
+        default_permissions = ()

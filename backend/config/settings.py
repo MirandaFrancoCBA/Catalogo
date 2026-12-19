@@ -30,6 +30,12 @@ if render_hostname:
     ALLOWED_HOSTS.append(render_hostname)
     CSRF_TRUSTED_ORIGINS.append(f"https://{render_hostname}")
 
+# Render overwrites CF-Connecting-IP at its public edge. Never trust arbitrary
+# X-Forwarded-For values. On local/non-Render hosts use the socket address.
+ADMIN_LOGIN_TRUST_RENDER_PROXY = bool(render_hostname)
+ADMIN_LOGIN_LIMIT = 10
+ADMIN_LOGIN_WINDOW_SECONDS = 15 * 60
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -48,6 +54,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "catalog.login_throttle.AdminLoginThrottleMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
