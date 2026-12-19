@@ -61,14 +61,24 @@
   .footer-grid > div > a:not(.brand) { font-size: .82rem; }
   .footer-bottom { margin-top: 22px; align-items: center; }
   .modal { padding: 9px; }
-  .modal-content { padding: 14px; max-height: 94vh; }
+  .modal-content { max-height: 94vh; max-height: min(94vh, calc(100dvh - 18px)); }
+  .modal-heading { padding: 10px 14px; }
+  .modal-heading h2 { font-size: 1.6rem; }
+  .modal-scroll { padding: 14px; }
+  .modal-footer { padding: 10px 14px; gap: 8px; }
+  .modal-summary { font-size: .72rem; }
+  .modal-summary strong { font-size: .9rem; }
+  .modal-consult { padding-inline: 10px; }
   .modal-body { grid-template-columns: 1fr; gap: 15px; }
   .modal-main-img { aspect-ratio: 1.3; }
   .modal-info { padding-top: 0; }
-  .modal-info h2 { font-size: 1.8rem; }
-  #modal-precio { max-height: 38vh; }
-  .modal-close { top: 6px; right: 6px; }
-  .carrito { padding: 18px; }
+  .cart-heading { padding: 12px 18px; }
+  .cart-heading h2 { font-size: 1.65rem; }
+  .cart-scroll { padding: 0 18px 15px; }
+  .cart-footer { padding: 10px 18px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .icon-button { width: 44px; height: 44px; }
+  .quantity-input { min-height: 44px; }
+  .variant-add .btn-agregar { min-height: 44px; }
 }
 @media (max-width: 365px) {
   .container, .nav-shell { width: calc(100% - 24px); }
@@ -81,4 +91,15 @@
   .theme-button { font-size: 0; width: 32px; min-height: 36px; padding: 0; }
   .theme-button::before { content: "☾"; font-size: 1.4rem; line-height: 1; }
   body.dark .theme-button::before { content: "☀"; }
+}
+
+@media (max-width: 720px) {
+  html:has(body.has-quick-cart:not(.overlay-open)) { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  body.has-quick-cart { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  body.has-quick-cart:not(.overlay-open) .toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .quick-cart { position: fixed; z-index: 75; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 12px; right: 12px; width: calc(100% - 24px); min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border: 1px solid var(--green); border-radius: 7px; background: var(--green); color: var(--paper); box-shadow: 0 5px 18px #141e1833; text-align: left; }
+  .quick-cart > span { display: grid; line-height: 1.25; min-width: 0; }
+  #quick-cart-count { font-size: .75rem; margin-top: 4px; }
+  #quick-cart-total { text-align: right; font-size: .95rem; overflow-wrap: anywhere; }
+  .filter-chip { min-height: 44px; }
 }

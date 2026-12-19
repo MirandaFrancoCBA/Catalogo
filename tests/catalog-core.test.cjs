@@ -231,3 +231,12 @@ test("direct bulk quantity updates preserve mode, prices and quote totals", () =
   assert.equal(core.subtotal(wholesale), null);
   assert.match(core.quoteMessage(wholesale, {mode:"wholesale"}), /x50 — Precio a confirmar/);
 });
+
+
+test("consultation drawer keeps the submit button bound to the quote form and preview read-only", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  assert.match(html, /<button[^>]+type="submit"[^>]+form="quote-form"[^>]+id="btn-cotizar"[^>]+disabled/);
+  assert.match(html, /<textarea id="quote-message" readonly/);
+  assert.match(html, /id="quick-cart"[^>]+aria-controls="carrito-lateral"[^>]+hidden/);
+  assert.match(html, /id="active-filters"[^>]+hidden/);
+});
