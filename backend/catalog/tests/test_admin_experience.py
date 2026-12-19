@@ -91,6 +91,10 @@ class AdminExperienceTests(TestCase):
     def test_readiness_counts_only_active_public_variants_and_links_to_editor(self):
         url = reverse("admin:catalog_product_readiness")
         response = self.client.get(url)
+        self.assertEqual(response.context["pending_wholesale"], 0)
+        from catalog.models import Variant
+        Variant.objects.update(wholesale_price=None)
+        response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["published_count"], 12)
         self.assertEqual(response.context["public_variants"], 93)

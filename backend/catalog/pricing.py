@@ -1,4 +1,4 @@
-"""Explicit, previewed bulk price adjustments; no implicit wholesale prices."""
+"""Explicit, previewed bulk price adjustments and retail-based wholesale derivation."""
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 from hashlib import sha256
@@ -26,12 +26,13 @@ class BulkPriceForm(forms.Form):
         ("both", "Minoristas y mayoristas cargados"),
         ("retail", "Solo minoristas"),
         ("wholesale", "Solo mayoristas cargados"),
+        ("derive", "Recalcular mayoristas desde precio minorista"),
     ), initial="both")
     percentage = forms.DecimalField(
         label="Ajuste (%)", min_value=Decimal("-99.99"), max_value=Decimal("1000"),
         max_digits=6, decimal_places=2,
         widget=forms.NumberInput(attrs={"step": "0.01", "inputmode": "decimal", "placeholder": "Ej. 10 o -5"}),
-        help_text="Positivo aumenta; negativo reduce. Ejemplo: 10 aumenta un 10%.",
+        help_text="Positivo aumenta; negativo reduce. Para recalcular mayoristas desde minoristas, ingresá -30 para un descuento del 30%.",
     )
     rounding = forms.TypedChoiceField(label="Redondear al múltiplo de", coerce=int,
         choices=[(str(amount), f"$ {amount:,}".replace(",", ".")) for amount in (1, 10, 50, 100, 500, 1000)], initial=1)
@@ -115,6 +116,8 @@ def build_plan(form, *, lock=False):
             retail = adjust_price(retail, data["percentage"], data["rounding"])
         if target in ("both", "wholesale"):
             wholesale = adjust_price(wholesale, data["percentage"], data["rounding"])
+        elif target == "derive":
+            wholesale = adjust_price(retail, data["percentage"], data["rounding"])
         error = ""
         if retail < 0 or retail > MAX_PRICE or (wholesale is not None and not 0 <= wholesale <= MAX_PRICE):
             error = "El resultado está fuera del límite permitido."

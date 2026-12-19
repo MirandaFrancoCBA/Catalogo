@@ -27,6 +27,8 @@ class SiteContentTests(TestCase):
         page = self.client.get(reverse("home"))
         self.assertContains(page, "Macetas y decoración <em>directo de fábrica.</em>")
         self.assertContains(page, 'name="site-whatsapp" content="5493541527600"')
+        self.assertContains(page, 'name="wholesale-minimum" content="200000"')
+        self.assertContains(page, "Compra mínima mayorista: $ 200.000")
         self.assertContains(page, "no realizamos envíos")
         self.assertEqual(SiteContent.objects.get().instagram_url, "https://www.instagram.com/el.laberinto.bialet/")
         self.assertContains(page, 'href="https://www.instagram.com/el.laberinto.bialet/"')
@@ -45,7 +47,7 @@ class SiteContentTests(TestCase):
         data.update(hero_title="Nuevas piezas", hero_emphasis="Hechas a mano",
                     hero_description="Texto <especial> & original", opening_hours="Lunes: 9 a 14\nMartes: 10 a 18",
                     whatsapp="5491112345678", secondary_phone="", email="contacto+prueba@example.com",
-                    wholesale_description="Consultar cantidades mínimas.", instagram_url="https://www.instagram.com/prueba/",
+                    wholesale_description="Consultar cantidades mínimas.", wholesale_minimum=250000, instagram_url="https://www.instagram.com/prueba/",
                     maps_url="https://maps.app.goo.gl/prueba", facebook_url="https://www.facebook.com/prueba")
         response = self.client.post(reverse("admin:catalog_sitecontent_change", args=[1]), data)
         self.assertEqual(response.status_code, 302, response.content[:250])
@@ -54,6 +56,8 @@ class SiteContentTests(TestCase):
         self.assertContains(page, "Nuevas piezas <em>Hechas a mano</em>")
         self.assertContains(page, "Texto &lt;especial&gt; &amp; original")
         self.assertContains(page, "Consultar cantidades mínimas.")
+        self.assertContains(page, 'name="wholesale-minimum" content="250000"')
+        self.assertContains(page, "Compra mínima mayorista: $ 250.000")
         self.assertContains(page, "Lunes: 9 a 14\nMartes: 10 a 18")
         self.assertContains(page, 'name="site-whatsapp" content="5491112345678"')
         self.assertContains(page, 'href="https://wa.me/5491112345678"')

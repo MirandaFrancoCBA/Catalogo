@@ -94,7 +94,7 @@ class Command(BaseCommand):
                             "finish": named_finish(name), "retail_price": item["precio"],
                         })
                     for choice in choices:
-                        variant = Variant(product=product, position=variant_position, **choice)
+                        variant = Variant(product=product, position=variant_position, wholesale_price=(choice["retail_price"] * 7 + 5) // 10, **choice)
                         variant.full_clean()
                         variant.save()
                         variant_position += 1

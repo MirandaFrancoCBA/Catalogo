@@ -216,7 +216,7 @@ class SiteContentAdmin(admin.ModelAdmin):
     fieldsets = (
         ("Portada", {"fields": ("announcement", "hero_title", "hero_emphasis", "hero_description")}),
         ("Catálogo", {"fields": ("catalog_title", "catalog_description")}),
-        ("Mayoristas", {"fields": ("wholesale_title", "wholesale_description")}),
+        ("Mayoristas", {"fields": ("wholesale_title", "wholesale_description", "wholesale_minimum")}),
         ("Visitas y horarios", {"fields": ("visit_title", "visit_description", "location_text", "opening_hours")}),
         ("Contacto y redes", {"fields": ("whatsapp", "secondary_phone", "email", "maps_url", "instagram_url", "facebook_url")}),
     )

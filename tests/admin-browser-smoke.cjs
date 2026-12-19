@@ -63,9 +63,11 @@ async function verify() {
       await page.waitForURL("**/admin/catalog/sitecontent/1/change/");
       await page.locator("#id_hero_title").waitFor({state:"visible"});
       assert.ok(await page.locator("#id_whatsapp").isVisible());
+      assert.equal(await page.locator("#id_wholesale_minimum").inputValue(), "200000");
       if (viewport.width === 320) {
         await page.locator("#id_hero_title").fill("Portada de prueba CI");
         await page.locator("#id_opening_hours").fill("Lunes a sábado: 9 a 14");
+        await page.locator("#id_wholesale_minimum").fill("250000");
         await page.locator("#id_whatsapp").fill("5491112345678");
         await page.locator('input[name="_save"]').click();
         await page.goto(base + "/admin/");
@@ -87,6 +89,7 @@ async function verify() {
         assert.match(await page.locator(".opening-hours").innerText(), /Lunes a sábado/);
         assert.match(await page.locator(".notice-card").innerText(), /Promoción de prueba CI/);
         assert.equal(await page.locator('meta[name="site-whatsapp"]').getAttribute("content"), "5491112345678");
+        assert.equal(await page.locator('meta[name="wholesale-minimum"]').getAttribute("content"), "250000");
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "edited public page overflow");
         await page.evaluate(() => { window.open = url => { window.__quoteUrl = url; return null; }; });
         await page.getByRole("button", {name:"Ver medidas y precios"}).first().click();
@@ -134,7 +137,7 @@ async function verify() {
       const before = await (await page.request.get(base + "/api/catalogo/")).json();
       await page.getByRole("button", {name:"Calcular vista previa", exact:true}).click();
       await page.locator(".bulk-result").first().waitFor();
-      assert.match(await page.locator(".bulk-preview").innerText(), /A consultar/);
+      assert.match(await page.locator(".bulk-preview").innerText(), /2\.240 → /);
       assert.match(await page.locator(".bulk-preview").innerText(), /3\.200 → /);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "bulk prices overflow");
       assert.deepEqual(await (await page.request.get(base + "/api/catalogo/")).json(), before);

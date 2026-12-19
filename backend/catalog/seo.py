@@ -78,6 +78,7 @@ def product_detail(request, pk, slug):
         "catalog_link": home + "?" + urlencode({"producto": product.pk}) + "#catalogo-seccion",
         "quote": quote,
         "content": content,
+        "wholesale_minimum_text": price_text(content.wholesale_minimum),
     })
 
 

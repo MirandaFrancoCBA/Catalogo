@@ -120,3 +120,19 @@ class BulkPriceTests(TestCase):
         self.assertEqual(adjust_price(1500, Decimal("3.5"), 100), 1600)
         self.assertEqual(adjust_price(1000, Decimal("5"), 100), 1100)
         self.assertIsNone(adjust_price(None, Decimal("10"), 100))
+
+    def test_recalculate_wholesale_from_retail_without_changing_retail(self):
+        response = self.preview(target="derive", percentage="-30")
+        self.assertEqual(response.context["missing_count"], 0)
+        self.assertEqual(response.context["changed_count"], 2)
+        self.assertContains(response, "$ 2.240")
+        self.assertContains(response, "$ 1.050")
+        self.apply(response.context["token"])
+        self.known.refresh_from_db()
+        self.missing.refresh_from_db()
+        self.assertEqual((self.known.retail_price, self.known.wholesale_price), (3200, 2240))
+        self.assertEqual((self.missing.retail_price, self.missing.wholesale_price), (1500, 1050))
+        for variant in self.excluded:
+            variant.refresh_from_db()
+            self.assertIsNone(variant.wholesale_price)
+        self.assertIsNone(self.preview(target="derive", percentage="30").context["token"])

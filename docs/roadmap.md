@@ -20,7 +20,7 @@ Incrementar consultas calificadas y ventas minoristas y mayoristas, evitando res
 | 2 | Landing institucional, navegación por categorías, diseño mobile-first y catálogo comercial | Desplegada |
 | 3 | Modelo de productos, variantes, colección, fotos y precios diferenciados | Desplegada en Django + Neon |
 | 4 | Panel de administración seguro, con persistencia y gestión editorial | Desplegada |
-| 5 | Cotización mayorista, cantidades editables y ajuste masivo de precios con vista previa | Implementada; pendiente definir condiciones comerciales |
+| 5 | Cotización mayorista, cantidades editables y ajuste masivo de precios con vista previa | Implementada con compra mínima configurable y recálculo mayorista |
 | 6 | SEO local, accesibilidad, rendimiento y pruebas end-to-end | Fichas permanentes, sitemap, robots, HTML inicial, miniaturas y pruebas responsive; pendiente seguimiento de indexación |
 
 ## Criterios de aceptación para la primera entrega
@@ -32,9 +32,11 @@ Incrementar consultas calificadas y ventas minoristas y mayoristas, evitando res
 - Los medios válidos son únicamente efectivo y transferencia bancaria; se pueden combinar sin procesar ningún cobro en la web.
 - El catálogo y la consulta que ya funciona siguen disponibles sin backend de pagos.
 
-## Decisiones pendientes
+## Regla mayorista confirmada
 
-- Definir si el precio mayorista requiere un mínimo de unidades o importe. Los precios mayoristas cargados ya se muestran públicamente; cualquier condición debe confirmarse con el negocio.
+- Mínimo de $200.000 sobre el total descontado, editable en Contenido de la página. Precios iniciales al 70% del minorista (30% de descuento), redondeados al peso más cercano. Los importes pueden recalcularse desde Actualizar precios, eligiendo Recalcular mayoristas desde precio minorista, ajuste -30 y redondeo a $1. Los precios individuales siguen siendo editables. El carrito muestra el faltante y bloquea la cotización con total conocido inferior al mínimo; los precios por confirmar no se declaran elegibles.
+
+## Decisiones pendientes
 - Lista actualizada de precios minoristas y mayoristas, dimensiones y colecciones; nuevas fotografías de producto.
 - La disponibilidad continúa a confirmar; evaluar stock exacto solo si el negocio necesita mantenerlo al día.
 - Revisar los permisos de editores según las necesidades del negocio.

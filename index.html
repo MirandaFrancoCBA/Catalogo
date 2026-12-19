@@ -6,6 +6,7 @@
   <title>El Laberinto | Macetas y decoración artesanal en Bialet Massé</title>
   <meta name="description" content="Macetas, floreros, fuentes y figuras artesanales en Bialet Massé, Córdoba. Descubrí los modelos, medidas y precios y consultá por compras minoristas y mayoristas con retiro en el local.">
   <meta name="theme-color" content="#f8f3e9">
+  <!--site:wholesale_minimum_meta--><meta name="wholesale-minimum" content="200000"><!--/site:wholesale_minimum_meta-->
   <!--site:whatsapp_meta--><meta name="site-whatsapp" content="5493541527600"><!--/site:whatsapp_meta-->
   <link rel="canonical" href="https://el-laberinto-lvar.onrender.com/">
   <meta property="og:type" content="website">
@@ -15,7 +16,7 @@
   <meta property="og:image" content="https://el-laberinto-lvar.onrender.com/img/IMG_6113-scaled.jpg">
   <meta property="og:image:alt" content="Macetas de terracota de distintos tamaños, una junto a otra">
   <meta property="og:locale" content="es_AR">
-  <link rel="stylesheet" href="style.css?v=ux-1">
+  <link rel="stylesheet" href="style.css?v=wholesale-1">
   <link rel="stylesheet" href="responsive.css?v=ux-1">
   <script type="application/ld+json">
   {
@@ -41,9 +42,9 @@
     ]
   }
   </script>
-  <script src="catalog-core.js?v=payment-2" defer></script>
+  <script src="catalog-core.js?v=wholesale-1" defer></script>
   <script src="catalog-metrics.js?v=1" defer></script>
-  <script src="script.js?v=metrics-1" defer></script>
+  <script src="script.js?v=wholesale-1" defer></script>
 </head>
 
 <body>
@@ -195,6 +196,7 @@
           <p class="eyebrow">VENTAS POR MAYOR</p>
           <h2 id="wholesale-title"><!--site:wholesale_title-->Una variedad de piezas para tu negocio.<!--/site:wholesale_title--></h2>
           <p class="editable-copy"><!--site:wholesale_description-->Si tenés un vivero, una tienda de decoración o revendés productos, consultanos por modelos, disponibilidad y condiciones mayoristas. Comprá directo de fábrica y coordiná el retiro.<!--/site:wholesale_description--></p>
+          <p><!--site:wholesale_minimum_text-->Compra mínima mayorista: $ 200.000 (total con descuento aplicado).<!--/site:wholesale_minimum_text--></p>
           <div class="hero-actions">
             <a class="button button-primary" href="#catalogo-seccion" data-catalog-mode="wholesale">Explorar catálogo mayorista <span aria-hidden="true">→</span></a>
             <a class="button button-text" data-site-link="wholesale_whatsapp" href="https://wa.me/5493541527600?text=Hola%20El%20Laberinto%2C%20quisiera%20consultar%20por%20precios%20y%20condiciones%20mayoristas." target="_blank" rel="noopener noreferrer">Consultar condiciones</a>
@@ -277,6 +279,7 @@
     </div>
     <div class="cart-footer">
       <div class="cart-total"><div><p id="cart-units" aria-live="polite"></p><p id="total-label">Total estimado</p></div><strong id="total"></strong></div>
+      <p id="wholesale-progress" class="wholesale-progress" aria-live="polite" hidden></p>
       <button type="submit" form="quote-form" id="btn-cotizar" class="button button-primary btn-pagar" disabled>Consultar por WhatsApp</button>
     </div>
   </aside>

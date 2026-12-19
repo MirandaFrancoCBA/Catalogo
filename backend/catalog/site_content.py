@@ -71,6 +71,8 @@ def render_site_content(html):
     markup = {field: escape(getattr(content, field)) for field in fields}
     markup.update(
         hero_title=title,
+        wholesale_minimum_meta=format_html('<meta name="wholesale-minimum" content="{}">', content.wholesale_minimum),
+        wholesale_minimum_text=escape(f"Compra mínima mayorista: $ {content.wholesale_minimum:,}".replace(",", ".") + " (total con descuento aplicado)."),
         whatsapp_meta=format_html('<meta name="site-whatsapp" content="{}">', content.whatsapp),
         location_text=format_html("<dd>{}</dd>", content.location_text),
         phone_numbers=format_html("<dd>{}</dd>", phone_links),

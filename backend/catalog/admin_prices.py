@@ -50,7 +50,7 @@ def bulk_prices_view(model_admin, request):
                 Variant.objects.bulk_update([row.variant for row in changes], ["retail_price", "wholesale_price"], batch_size=200)
                 for product_id, entries in history.items():
                     model_admin.log_change(request, products[product_id], "Ajuste masivo de precios. " + " | ".join(entries))
-            model_admin.message_user(request, f"Se actualizaron {len(changes)} variantes. Los precios sin cargar permanecieron sin cambios.", messages.SUCCESS)
+            model_admin.message_user(request, f"Se actualizaron {len(changes)} variantes.", messages.SUCCESS)
         except signing.BadSignature:
             model_admin.message_user(request, "La vista previa no es válida o venció. Generá una nueva.", messages.ERROR)
         except ValidationError as exc:
@@ -68,7 +68,7 @@ def bulk_prices_view(model_admin, request):
             form.add_error(None, exc)
         if rows is not None:
             changed_count = sum(row.changed for row in rows)
-            missing_count = sum(row.variant.wholesale_price is None for row in rows)
+            missing_count = sum(row.wholesale is None for row in rows)
             invalid_count = sum(bool(row.error) for row in rows)
             if changed_count and not invalid_count:
                 token = signing.dumps({"user": request.user.pk, "selection": form.selection(),

@@ -162,6 +162,7 @@ textarea { resize: vertical; min-height: 85px; }
 #total-label { font-size: .85rem; }
 .cart-total strong { text-align: right; overflow-wrap: anywhere; }
 .cart-total strong { font-size: 1.3rem; }
+.wholesale-progress { font-size: .83rem; color: var(--ink); margin: 6px 0 0; line-height: 1.35; }
 .cart-note { color: var(--muted); font-size: .83rem; margin: 10px 0; }
 .checkout-form { display: grid; gap: 8px; margin-top: 20px; padding-bottom: 16px; }
 .checkout-form label { font-size: .85rem; font-weight: 600; }

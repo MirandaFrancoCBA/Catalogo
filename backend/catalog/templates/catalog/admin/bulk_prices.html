@@ -5,7 +5,7 @@
 {% endblock %}
 {% block content %}
 <div class="bulk-price-content">
-  <p class="bulk-intro">Ajusta las variantes activas de productos publicados. Los importes mayoristas que todavía no estén cargados quedan sin cambios.</p>
+  <p class="bulk-intro">Ajusta las variantes activas de productos publicados. Los importes mayoristas vacíos solo se completan al elegir recalcular desde el precio minorista.</p>
   <form method="post" class="bulk-price-form">
     {% csrf_token %}
     <input type="hidden" name="action" value="preview">
