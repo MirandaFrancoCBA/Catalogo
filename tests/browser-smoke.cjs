@@ -35,7 +35,18 @@ async function run() {
       page.on("pageerror", error => errors.push(error.message));
       await page.route("**/*", route => route.request().url().startsWith(base) ? route.continue() : route.abort());
       // Never submit a real WhatsApp message from a test.
-      await page.addInitScript(() => { window.__quoteUrl = null; window.open = url => { window.__quoteUrl = url; return null; }; });
+      await page.addInitScript(() => {
+        window.__quoteUrl = null;
+        window.open = url => { window.__quoteUrl = url; return null; };
+        window.__copiedQuote = null;
+        window.__copyReject = false;
+        Object.defineProperty(navigator, "clipboard", {configurable:true, value:{
+          writeText: async text => {
+            if (window.__copyReject) throw new Error("Clipboard blocked for test");
+            window.__copiedQuote = text;
+          }
+        }});
+      });
       await page.goto(base + "/");
       await page.waitForSelector("#catalogo article button.btn-agregar");
       assert.equal(await page.locator("#catalogo article").count(), 12);
@@ -66,12 +77,27 @@ async function run() {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "horizontal overflow");
       await page.locator('[data-category="fuentes"]').click();
       assert.equal(await page.locator("#catalogo article").count(), 3);
+      assert.match(await page.locator('[data-filter="filtro-categoria"]').innerText(), /Fuentes/i);
+      await page.locator('[data-filter="filtro-categoria"]').click();
+      assert.equal(await page.locator("#catalogo article").count(), 12);
       await page.locator('[data-category=""]').click();
       assert.equal(await page.locator("#catalogo article").count(), 12);
       await page.locator("#buscador").fill("conica");
       assert.equal(await page.locator("#catalogo article").count(), 1);
+      assert.match(await page.locator('[data-filter="buscador"]').innerText(), /conica/);
+      await page.locator("#advanced-filters summary").click();
+      await page.locator("#filtro-estado").selectOption("Pintado");
+      await page.locator("#advanced-filters summary").click();
+      assert.ok(await page.locator('[data-filter="filtro-estado"]').isVisible(), "hidden advanced filters remain visible as chips");
       await page.getByRole("button", {name:"Ver medidas y precios"}).click();
       assert.equal(await page.locator("#main-content").evaluate(el=>el.inert), true);
+      assert.ok(await page.locator("#modal-filter").isVisible());
+      assert.equal(await page.getByRole("button", {name:"Agregar 15 cm · Crudo",exact:true}).count(), 0);
+      await page.locator("#modal-show-all").click();
+      assert.ok(await page.getByRole("button", {name:"Agregar 15 cm · Crudo",exact:true}).isVisible());
+      await page.locator("#modal-show-all").click();
+      assert.equal(await page.getByRole("button", {name:"Agregar 15 cm · Crudo",exact:true}).count(), 0);
+      await page.locator("#modal-show-all").click();
       if (externalBase) {
         assert.match(await page.locator("#modal-img").getAttribute("src"), /^\/fotos\/\d+\/[a-f0-9]+\.webp$/);
         assert.match(await page.locator("#modal-thumbs img").first().getAttribute("src"), /mini-v1\.webp$/);
@@ -88,20 +114,56 @@ async function run() {
       await page.keyboard.press("Shift+Tab");
       assert.equal(await page.locator("#modal-ir-carrito").evaluate(el => document.activeElement === el), true);
       await page.getByRole("button", {name:"Agregar 15 cm · Pintado",exact:true}).click();
+      assert.match(await page.locator("#modal-precio .variant-selected:not([hidden])").first().textContent(), /1 unidad/);
       await page.getByRole("button", {name:"Agregar 15 cm · Crudo",exact:true}).click();
+      assert.match(await page.locator("#modal-quantity").textContent(), /2 unidades/);
+      assert.ok(await page.locator("#modal-ir-carrito").evaluate(el => {
+        const rect=el.getBoundingClientRect();
+        return rect.bottom <= innerHeight && rect.top >= 0;
+      }), "modal checkout button is always inside the viewport");
       await page.locator("#modal-ir-carrito").click();
       assert.equal(await page.locator("#carrito-items .carrito-item").count(), 2);
       await page.locator("#nombre").fill("Prueba automatizada");
       await page.locator("#metodo-pago").selectOption("Transferencia bancaria");
       await page.locator("#nota").fill("Validación local");
+      assert.ok(await page.locator("#btn-cotizar").evaluate(el => {
+        const rect=el.getBoundingClientRect();return rect.bottom <= innerHeight && rect.top >= 0;
+      }), "WhatsApp CTA stays inside the viewport while editing");
+      await page.locator("#quote-preview summary").click();
+      const preview = await page.locator("#quote-message").inputValue();
+      assert.match(preview,/Validación local/);
+      await page.locator("#copy-quote").click();
+      await page.waitForFunction(() => window.__copiedQuote !== null);
+      assert.equal(await page.evaluate(() => window.__copiedQuote),preview);
+      assert.equal(await page.evaluate(() => window.__quoteUrl),null,"copy does not open WhatsApp");
+      await page.evaluate(() => {window.__copyReject = true;});
+      await page.locator("#copy-quote").click();
+      await page.waitForFunction(() => document.activeElement?.id === "quote-message");
+      assert.equal(await page.locator("#quote-message").evaluate(el => el.selectionEnd-el.selectionStart),preview.length);
       await page.locator("#btn-cotizar").click();
       const msg = new URL(await page.evaluate(() => window.__quoteUrl)).searchParams.get("text");
       assert.match(msg, /15 cm · Pintado x1/);
       assert.match(msg, /15 cm · Crudo x1/);
       assert.match(msg, /Pago: Transferencia bancaria/);
       assert.match(msg, /retiro en el local/i);
+      assert.equal(msg, preview, "preview, copied text and WhatsApp draft match");
       await page.keyboard.press("Escape");
       assert.equal(await page.locator("#main-content").evaluate(el => el.inert), false);
+      // Closing a consultation returns to its product, not the header.
+      assert.equal(await page.getByRole("button",{name:"Ver medidas y precios"}).evaluate(el => document.activeElement === el),true);
+      await page.locator('[data-filter="filtro-estado"]').click();
+      assert.equal(await page.locator("#filtro-estado").inputValue(),"");
+      if (viewport.width <= 720) {
+        const quick = page.locator("#quick-cart");
+        assert.ok(await quick.isVisible());
+        assert.match(await page.locator("#quick-cart-count").innerText(), /2 unidades/);
+        await page.locator("#visitanos").scrollIntoViewIfNeeded();
+        await quick.click();
+        assert.equal(await page.locator("#carrito-items .carrito-item").count(),2);
+        assert.equal(await quick.isVisible(),false);
+        await page.keyboard.press("Escape");
+        assert.equal(await quick.evaluate(el => document.activeElement===el),true);
+      }
       await page.reload();
       await page.waitForSelector("#catalogo article button.btn-agregar");
       await page.locator("#btn-carrito-toggle").click();
@@ -123,6 +185,13 @@ async function run() {
       await page.locator("#modal-ir-carrito").click();
       assert.equal(await page.locator("#carrito-items .carrito-item").count(), 1);
       assert.equal(await page.locator("#cart-count").textContent(), "12");
+      const plus = page.getByRole("button",{name:/Sumar una unidad de/});
+      const minus = page.getByRole("button",{name:/Restar una unidad de/});
+      await plus.click();
+      assert.equal(await page.locator("#cart-count").textContent(),"13");
+      assert.equal(await plus.evaluate(el=>document.activeElement===el),true);
+      await minus.click();
+      assert.equal(await page.locator("#cart-count").textContent(),"12");
       const bulkCartInput = page.locator("#carrito-items .quantity-input");
       await bulkCartInput.fill("25");
       await bulkCartInput.press("Tab");

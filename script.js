@@ -11,6 +11,8 @@ let activeProduct = null;
 let imageIndex = 0;
 let toastTimer;
 let previousFocus;
+let cartReturnFocus;
+let modalMatchedOptions = null;
 
 function stored(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
@@ -96,39 +98,54 @@ function validQuantity(input) {
   return input.checkValidity() && Number.isSafeInteger(input.valueAsNumber);
 }
 
+function cartUnits() {
+  return cart.reduce((n, item) => n + item.quantity, 0);
+}
+
+function unitLabel(count) {
+  return `${count} unidad${count === 1 ? "" : "es"}`;
+}
+
 function renderCart() {
   const container = byId("carrito-items");
   container.replaceChildren();
   if (!cart.length) container.append(node("p", "Tu lista de consulta está vacía.", "empty"));
-  cart.forEach(item => {
+  cart.forEach((item, index) => {
     const row = node("div", null, "carrito-item");
     const top = node("div", null, "carrito-top");
-    const remove = () => updateCart(cart.filter(p => !(p.id === item.id && p.key === item.key)));
+    const remove = () => {
+      updateCart(cart.filter(p => !(p.id === item.id && p.key === item.key)));
+      const next = container.querySelectorAll(".cart-remove");
+      (next[Math.min(index, next.length - 1)] || byId("btn-carrito-cerrar")).focus({preventScroll:true});
+      showToast("Producto quitado de tu consulta");
+    };
     top.append(node("strong", item.name), button("×", remove, "cart-remove", `Quitar ${item.name}, ${item.variant}`));
     const bottom = node("div", null, "carrito-bottom");
     const quantity = node("div", null, "cantidad-control");
     const input = quantityInput(item.quantity, `Cantidad de ${item.name}, ${item.variant}`);
     const lineTotal = node("strong", core.formatPrice(item.price == null ? null : item.price * item.quantity));
-    input.addEventListener("change", () => {
-      const current = cart.find(p => p.id === item.id && p.key === item.key);
-      if (!current) return;
-      if (!validQuantity(input)) {
-        input.value = String(current.quantity);
+    const current = () => cart.find(p => p.id === item.id && p.key === item.key);
+    const set = value => {
+      if (value === 0) { remove(); return; }
+      if (!Number.isSafeInteger(value) || value < 1 || value > core.MAX_QUANTITY) {
+        input.value = String(current().quantity);
         showToast(`Ingresá una cantidad entre 1 y ${core.MAX_QUANTITY}`);
         return;
       }
-      cart = core.setQuantity(cart, item.id, item.key, input.valueAsNumber);
+      cart = core.setQuantity(cart, item.id, item.key, value);
+      input.value = String(value);
+      lineTotal.textContent = core.formatPrice(item.price == null ? null : item.price * value);
       persistCart();
-      lineTotal.textContent = core.formatPrice(item.price == null ? null : item.price * input.valueAsNumber);
       renderCartSummary();
-    });
+    };
+    input.addEventListener("change", () => set(validQuantity(input) ? input.valueAsNumber : NaN));
     input.addEventListener("keydown", event => {
       if (event.key === "Enter") { event.preventDefault(); input.blur(); }
     });
     quantity.append(
-      button("−", () => updateCart(core.changeQuantity(cart, item.id, item.key, -1)), "", "Restar una unidad"),
+      button("−", () => set(current().quantity - 1), "", `Restar una unidad de ${item.name}, ${item.variant}`),
       input,
-      button("+", () => updateCart(core.changeQuantity(cart, item.id, item.key, 1)), "", "Sumar una unidad")
+      button("+", () => set(current().quantity + 1), "", `Sumar una unidad de ${item.name}, ${item.variant}`)
     );
     bottom.append(quantity, lineTotal);
     row.append(top, node("small", item.variant), bottom);
@@ -137,13 +154,40 @@ function renderCart() {
   renderCartSummary();
 }
 
+function updateQuickCart() {
+  const count = cartUnits();
+  const total = core.formatPrice(core.subtotal(cart));
+  const quick = byId("quick-cart");
+  quick.hidden = !count || document.body.classList.contains("overlay-open");
+  document.body.classList.toggle("has-quick-cart", count > 0);
+  byId("quick-cart-count").textContent = `${catalogMode === "wholesale" ? "Mayorista" : "Minorista"} · ${unitLabel(count)}`;
+  byId("quick-cart-total").textContent = total;
+  quick.setAttribute("aria-label", `Ver consulta ${catalogMode === "wholesale" ? "mayorista" : "minorista"}, ${unitLabel(count)}, ${total}`);
+}
+
+function renderModalSelection() {
+  if (!activeProduct) return;
+  byId("modal-precio").querySelectorAll("[data-option-key]").forEach(row => {
+    const quantity = cart.find(item => item.id === activeProduct.id && item.key === row.dataset.optionKey)?.quantity || 0;
+    const label = row.querySelector(".variant-selected");
+    label.hidden = !quantity;
+    label.textContent = quantity ? `${unitLabel(quantity)} en tu consulta` : "";
+  });
+}
+
 function renderCartSummary() {
   const total = core.subtotal(cart);
+  const count = cartUnits();
   byId("total-label").textContent = total == null ? "Total pendiente" : "Total estimado";
   byId("total").textContent = core.formatPrice(total);
-  const count = cart.reduce((n, item) => n + item.quantity, 0);
+  byId("cart-units").textContent = unitLabel(count);
   byId("cart-count").textContent = count;
+  byId("modal-quantity").textContent = count ? `${unitLabel(count)} en tu consulta` : "Tu consulta está vacía";
+  byId("modal-total").textContent = count ? core.formatPrice(total) : "";
   byId("btn-cotizar").disabled = !catalogReady || !cart.length;
+  updateQuickCart();
+  renderModalSelection();
+  refreshQuotePreview();
 }
 
 function updateCart(next) {
@@ -169,10 +213,15 @@ function updateOverlay() {
   const open = Boolean(activeProduct) || byId("carrito-lateral").classList.contains("open");
   document.body.classList.toggle("overlay-open", open);
   document.querySelectorAll(".site-header, #main-content, .site-footer").forEach(element => { element.inert = open; });
+  updateQuickCart();
 }
 
-function toggleCart(open) {
-  if (open && activeProduct) closeProduct();
+function toggleCart(open, trigger = null) {
+  if (open) {
+    const opener = activeProduct ? previousFocus : trigger || document.activeElement;
+    if (activeProduct) closeProduct();
+    cartReturnFocus = opener;
+  }
   const panel = byId("carrito-lateral");
   panel.classList.toggle("open", open);
   panel.inert = !open;
@@ -180,21 +229,66 @@ function toggleCart(open) {
   byId("cart-backdrop").hidden = !open;
   updateOverlay();
   byId("btn-carrito-toggle").setAttribute("aria-expanded", String(open));
-  if (open) byId("btn-carrito-cerrar").focus();
-  else byId("btn-carrito-toggle").focus();
+  byId("quick-cart").setAttribute("aria-expanded", String(open));
+  if (open) {
+    panel.querySelector(".cart-scroll").scrollTop = 0;
+    byId("btn-carrito-cerrar").focus({preventScroll:true});
+  } else {
+    const target = cartReturnFocus instanceof HTMLElement && cartReturnFocus.isConnected && cartReturnFocus.getClientRects().length
+      ? cartReturnFocus : byId("btn-carrito-toggle");
+    target.focus({preventScroll:true});
+  }
+}
+
+function quoteDetails() {
+  return {
+    name: byId("nombre").value,
+    note: byId("nota").value,
+    payment: byId("metodo-pago").value,
+    mode: catalogMode
+  };
+}
+
+function refreshQuotePreview() {
+  const preview = byId("quote-preview");
+  preview.hidden = !catalogReady || !cart.length;
+  if (preview.hidden) {
+    preview.open = false;
+    byId("quote-message").value = "";
+    return;
+  }
+  byId("quote-message").value = core.quoteMessage(cart, quoteDetails());
+}
+
+async function copyQuote() {
+  if (!catalogReady || !cart.length) return;
+  refreshQuotePreview();
+  const field = byId("quote-message");
+  try {
+    await navigator.clipboard.writeText(field.value);
+    showToast("Consulta copiada. Podés pegarla en WhatsApp.");
+  } catch {
+    // Some devices and in-app browsers block clipboard access.
+    byId("quote-preview").open = true;
+    field.focus();
+    field.select();
+    field.setSelectionRange(0, field.value.length);
+    showToast("Seleccioná y copiá el mensaje de consulta");
+  }
 }
 
 function submitQuote(event) {
   event.preventDefault();
   if (!catalogReady || !cart.length) return;
-  const url = core.quoteUrl(cart, {
-    name: byId("nombre").value,
-    note: byId("nota").value,
-    payment: byId("metodo-pago").value,
-    mode: catalogMode
-  }, document.querySelector('meta[name="site-whatsapp"]')?.content);
-  window.open(url, "_blank", "noopener,noreferrer");
-  showToast("Revisá y enviá tu consulta en WhatsApp");
+  try {
+    const url = core.quoteUrl(cart, quoteDetails(), document.querySelector('meta[name="site-whatsapp"]')?.content);
+    // No message is sent automatically; WhatsApp opens with the editable draft.
+    window.open(url, "_blank", "noopener,noreferrer");
+    showToast("Revisá y enviá tu consulta en WhatsApp");
+  } catch {
+    byId("quote-preview").open = true;
+    showToast("No pudimos abrir WhatsApp. Podés copiar el mensaje.");
+  }
 }
 
 function readFilters() {
@@ -262,7 +356,7 @@ function renderProducts(list, filters) {
     setPreview(image, product, imageChoice);
     image.alt = photoAlt(product, imageChoice);
     image.className = "card-img";
-    const imageButton = button("", () => openProduct(product, imageChoice), "card-img-button", `Ver fotos de ${product.nombre} (${product.imagenes.length})`);
+    const imageButton = button("", event => openProduct(product, imageChoice, filters, event.currentTarget), "card-img-button", `Ver fotos de ${product.nombre} (${product.imagenes.length})`);
     imageButton.append(image);
     if (product.imagenes.length > 1) imageButton.append(node("span", `${product.imagenes.length} fotos`, "card-photo-count"));
     const body = node("div", null, "card-body");
@@ -285,15 +379,47 @@ function renderProducts(list, filters) {
     body.append(heading, node("p", productDetails(product), "card-meta"));
     if (product.colecciones?.length) body.append(node("p", product.colecciones.map(c => c.nombre).join(" · "), "card-collection"));
     body.append(price,
-      button("Ver medidas y precios", () => openProduct(product, imageChoice), "btn-agregar"));
+      button("Ver medidas y precios", event => openProduct(product, imageChoice, filters, event.currentTarget), "btn-agregar"));
     card.append(imageButton, body);
     container.append(card);
   });
 }
 
+function renderFilterChips() {
+  const chips = byId("filter-chips");
+  chips.replaceChildren();
+  const fields = [
+    ["buscador", "Búsqueda"], ["filtro-categoria", "Categoría"], ["filtro-tipo", "Modelo"],
+    ["filtro-estado", "Terminación"], ["filtro-coleccion", "Colección"], ["filtro-destacados", "Selección"],
+    ["filtro-min", "Mínimo"], ["filtro-max", "Máximo"], ["filtro-orden", "Orden"]
+  ];
+  for (const [id, label] of fields) {
+    const field = byId(id);
+    if (!field.value.trim()) continue;
+    const value = field instanceof HTMLSelectElement ? field.selectedOptions[0]?.textContent
+      : field.type === "number" ? core.formatPrice(Number(field.value)) : field.value;
+    const text = `${label}: ${value}`;
+    const chip = button("", () => {
+      const wasFocused = document.activeElement === chip;
+      field.value = "";
+      if (id === "filtro-categoria") refreshTypes();
+      applyFilters();
+      if (wasFocused) {
+        const target = field.getClientRects().length ? field : byId("advanced-filters").querySelector("summary");
+        target.focus({preventScroll:true});
+      }
+    }, "filter-chip", `Quitar filtro ${text}`);
+    chip.dataset.filter = id;
+    chip.append(node("span", text), node("span", "×"));
+    chips.append(chip);
+  }
+  byId("active-filters").hidden = !chips.children.length;
+}
+
 function applyFilters() {
   if (!catalogReady) return;
   const filters = readFilters();
+  renderFilterChips();
   renderProducts(core.filterProducts(products, filters), filters);
 }
 
@@ -328,7 +454,7 @@ function initFilters() {
   ["buscador", "filtro-tipo", "filtro-estado", "filtro-min", "filtro-max", "filtro-orden", "filtro-coleccion", "filtro-destacados"]
     .forEach(id => byId(id).addEventListener("input", applyFilters));
   byId("filtro-categoria").addEventListener("input", () => { refreshTypes(); applyFilters(); });
-  byId("btn-limpiar-filtros").addEventListener("click", () => resetFilters());
+  byId("btn-limpiar-filtros").addEventListener("click", () => { resetFilters(); byId("buscador").focus({preventScroll:true}); });
   document.querySelectorAll("[data-category]").forEach(link => link.addEventListener("click", () => resetFilters(link.dataset.category)));
 }
 
@@ -345,8 +471,8 @@ function updateImage() {
   });
 }
 
-function openProduct(product, initialImage = 0) {
-  previousFocus = document.activeElement;
+function openProduct(product, initialImage = 0, filters = null, trigger = null) {
+  previousFocus = trigger || document.activeElement;
   activeProduct = product;
   imageIndex = initialImage;
   byId("modal-nombre").textContent = product.nombre;
@@ -374,12 +500,34 @@ function openProduct(product, initialImage = 0) {
   byId("prev-img").hidden = product.imagenes.length <= 1;
   byId("next-img").hidden = product.imagenes.length <= 1;
   updateImage();
+  const all = core.options(product, catalogMode);
+  const matching = filters ? core.matchingOptions(product, filters) : all;
+  modalMatchedOptions = matching.length && matching.length < all.length ? matching : null;
+  byId("modal-filter").hidden = !modalMatchedOptions;
+  byId("modal-filter-hint").textContent = modalMatchedOptions
+    ? `${matching.length} de ${all.length} opciones coinciden con tus filtros.` : "";
+  byId("modal-show-all").textContent = "Ver todas las opciones";
+  byId("modal-show-all").setAttribute("aria-expanded", "false");
+  renderModalOptions(modalMatchedOptions || all);
+  byId("modal").classList.remove("hidden");
+  byId("modal").querySelector(".modal-scroll").scrollTop = 0;
+  renderCartSummary();
+  updateOverlay();
+  byId("modal-close").focus({preventScroll:true});
+}
+
+function renderModalOptions(options) {
+  const product = activeProduct;
+  if (!product) return;
   const variants = byId("modal-precio");
   variants.replaceChildren();
-  core.options(product, catalogMode).forEach(option => {
+  options.forEach(option => {
     const row = node("div", null, "modal-variante");
+    row.dataset.optionKey = option.key;
     const description = node("div");
-    description.append(node("strong", option.label), node("span", core.formatPrice(option.price)));
+    const selected = node("span", "", "variant-selected");
+    selected.hidden = true;
+    description.append(node("strong", option.label), node("span", core.formatPrice(option.price)), selected);
     const actions = node("div", null, "variant-add");
     const input = quantityInput(1, `Cantidad de ${option.label}`);
     const add = () => {
@@ -393,16 +541,24 @@ function openProduct(product, initialImage = 0) {
     row.append(description, actions);
     variants.append(row);
   });
-  byId("modal").classList.remove("hidden");
-  updateOverlay();
-  byId("modal-close").focus();
+  renderModalSelection();
+}
+
+function toggleModalOptions() {
+  if (!activeProduct || !modalMatchedOptions) return;
+  const toggle = byId("modal-show-all");
+  const showAll = toggle.getAttribute("aria-expanded") !== "true";
+  toggle.setAttribute("aria-expanded", String(showAll));
+  toggle.textContent = showAll ? "Ver solo las opciones filtradas" : "Ver todas las opciones";
+  renderModalOptions(showAll ? core.options(activeProduct, catalogMode) : modalMatchedOptions);
 }
 
 function closeProduct() {
   byId("modal").classList.add("hidden");
   activeProduct = null;
+  modalMatchedOptions = null;
   updateOverlay();
-  if (previousFocus instanceof HTMLElement) previousFocus.focus();
+  if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({preventScroll:true});
 }
 
 function moveImage(delta) {
@@ -432,12 +588,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.querySelectorAll("[data-mode-choice], [data-catalog-mode]").forEach(control => {
     control.addEventListener("click", () => switchMode(control.dataset.modeChoice || control.dataset.catalogMode));
   });
-  byId("btn-carrito-toggle").addEventListener("click", () => toggleCart(!byId("carrito-lateral").classList.contains("open")));
+  byId("btn-carrito-toggle").addEventListener("click", event => toggleCart(!byId("carrito-lateral").classList.contains("open"), event.currentTarget));
+  byId("quick-cart").addEventListener("click", event => toggleCart(true, event.currentTarget));
   byId("cart-backdrop").addEventListener("click", () => toggleCart(false));
   byId("modal-ir-carrito").addEventListener("click", () => toggleCart(true));
   byId("btn-subir").addEventListener("click", () => byId("inicio").scrollIntoView());
   byId("btn-carrito-cerrar").addEventListener("click", () => toggleCart(false));
   byId("quote-form").addEventListener("submit", submitQuote);
+  byId("quote-form").addEventListener("input", refreshQuotePreview);
+  byId("quote-preview").addEventListener("toggle", refreshQuotePreview);
+  byId("copy-quote").addEventListener("click", copyQuote);
+  byId("modal-show-all").addEventListener("click", toggleModalOptions);
   byId("modal-close").addEventListener("click", closeProduct);
   byId("modal").addEventListener("click", event => { if (event.target === byId("modal")) closeProduct(); });
   byId("prev-img").addEventListener("click", () => moveImage(-1));
@@ -445,8 +606,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.addEventListener("keydown", event => {
     const dialog = activeProduct ? byId("modal") : byId("carrito-lateral").classList.contains("open") ? byId("carrito-lateral") : null;
     if (dialog && event.key === "Tab") {
-      const controls = [...dialog.querySelectorAll("button:not([disabled]), a[href], input, select, textarea")]
-        .filter(element => !element.hidden && element.getClientRects().length);
+      const controls = [...dialog.querySelectorAll("button:not([disabled]), a[href], input, select, textarea, summary")]
+        .filter(element => !element.hidden && element.getClientRects().length &&
+          (!element.closest("details:not([open])") || element.matches("summary")));
       const first = controls[0], last = controls[controls.length - 1];
       if (first && event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
         event.preventDefault(); last.focus();

@@ -15,8 +15,8 @@
   <meta property="og:image" content="https://el-laberinto-lvar.onrender.com/img/IMG_6113-scaled.jpg">
   <meta property="og:image:alt" content="Macetas de terracota de distintos tamaños, una junto a otra">
   <meta property="og:locale" content="es_AR">
-  <link rel="stylesheet" href="style.css?v=seo-1">
-  <link rel="stylesheet" href="responsive.css?v=seo-1">
+  <link rel="stylesheet" href="style.css?v=ux-1">
+  <link rel="stylesheet" href="responsive.css?v=ux-1">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -41,8 +41,8 @@
     ]
   }
   </script>
-  <script src="catalog-core.js?v=seo-1" defer></script>
-  <script src="script.js?v=seo-1" defer></script>
+  <script src="catalog-core.js?v=ux-1" defer></script>
+  <script src="script.js?v=ux-1" defer></script>
 </head>
 
 <body>
@@ -173,9 +173,12 @@
             <label for="filtro-max">Precio máximo
               <input type="number" id="filtro-max" min="0" placeholder="Sin límite">
             </label>
-            <button type="button" id="btn-limpiar-filtros" class="filter-reset">Limpiar filtros</button>
           </div>
         </details>
+        <div id="active-filters" class="active-filters" hidden>
+          <div id="filter-chips" class="filter-chips" aria-label="Filtros aplicados"></div>
+          <button type="button" id="btn-limpiar-filtros" class="filter-reset">Limpiar filtros</button>
+        </div>
       </div>
       <div class="catalog-meta">
         <p id="catalog-status" role="status">Cargando catálogo…</p>
@@ -238,53 +241,78 @@
     <div class="container footer-bottom"><span>El Laberinto · Bialet Massé, Córdoba</span><button type="button" id="btn-subir" class="back-top">Volver arriba ↑</button></div>
   </footer>
 
+  <button type="button" id="quick-cart" class="quick-cart" aria-controls="carrito-lateral" aria-expanded="false" hidden>
+    <span><strong>Mi consulta</strong><span id="quick-cart-count"></span></span>
+    <strong id="quick-cart-total"></strong>
+  </button>
   <div id="cart-backdrop" class="cart-backdrop" hidden></div>
   <aside id="carrito-lateral" class="carrito" role="dialog" aria-modal="true" aria-label="Mi consulta" aria-hidden="true" inert>
     <div class="cart-heading">
       <h2 id="cart-title">Mi consulta minorista</h2>
       <button id="btn-carrito-cerrar" class="icon-button" type="button" aria-label="Cerrar consulta">×</button>
     </div>
-    <div id="carrito-items" aria-live="polite"></div>
-    <div class="cart-total"><p id="total-label">Total estimado</p><strong id="total"></strong></div>
-    <p class="cart-note">Confirmaremos el precio y la disponibilidad por WhatsApp. Retiro en el local; no realizamos envíos.</p>
-    <form id="quote-form" class="checkout-form">
-      <label for="nombre">Nombre (opcional)</label>
-      <input type="text" id="nombre" autocomplete="name" maxlength="100">
-      <label for="metodo-pago">Forma de pago</label>
-      <select id="metodo-pago">
-        <option value="A coordinar">A coordinar</option>
-        <option value="Efectivo">Efectivo</option>
-        <option value="Transferencia bancaria">Transferencia bancaria</option>
-      </select>
-      <label for="nota">Aclaraciones (opcional)</label>
-      <textarea id="nota" maxlength="500" placeholder="Color, detalles, etc."></textarea>
-      <button type="submit" id="btn-cotizar" class="button button-primary btn-pagar" disabled>Consultar por WhatsApp</button>
-    </form>
+    <div class="cart-scroll">
+      <div id="carrito-items"></div>
+      <p class="cart-note">Confirmaremos precio y disponibilidad por WhatsApp. Retiro en el local; no realizamos envíos.</p>
+      <form id="quote-form" class="checkout-form">
+        <label for="nombre">Nombre (opcional)</label>
+        <input type="text" id="nombre" autocomplete="name" maxlength="100">
+        <label for="metodo-pago">Forma de pago</label>
+        <select id="metodo-pago">
+          <option value="A coordinar">A coordinar</option>
+          <option value="Efectivo">Efectivo</option>
+          <option value="Transferencia bancaria">Transferencia bancaria</option>
+        </select>
+        <label for="nota">Aclaraciones (opcional)</label>
+        <textarea id="nota" maxlength="500" placeholder="Color, detalles, etc."></textarea>
+      </form>
+      <details id="quote-preview" class="quote-preview" hidden>
+        <summary>Ver mensaje antes de enviarlo</summary>
+        <label class="sr-only" for="quote-message">Mensaje de consulta</label>
+        <textarea id="quote-message" readonly rows="7"></textarea>
+        <button type="button" id="copy-quote" class="btn-agregar">Copiar mensaje</button>
+      </details>
+    </div>
+    <div class="cart-footer">
+      <div class="cart-total"><div><p id="cart-units" aria-live="polite"></p><p id="total-label">Total estimado</p></div><strong id="total"></strong></div>
+      <button type="submit" form="quote-form" id="btn-cotizar" class="button button-primary btn-pagar" disabled>Consultar por WhatsApp</button>
+    </div>
   </aside>
 
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-nombre">
     <div class="modal-content">
-      <button type="button" id="modal-close" class="icon-button modal-close" aria-label="Cerrar producto">×</button>
-      <div class="modal-body">
-        <div class="modal-gallery">
-          <div class="modal-main-img">
-            <button type="button" id="prev-img" class="modal-nav" aria-label="Foto anterior">‹</button>
-            <img id="modal-img" alt="">
-            <span id="gallery-count" class="gallery-count" aria-live="polite" hidden></span>
-            <button type="button" id="next-img" class="modal-nav" aria-label="Foto siguiente">›</button>
+      <div class="modal-heading">
+        <h2 id="modal-nombre"></h2>
+        <button type="button" id="modal-close" class="icon-button modal-close" aria-label="Cerrar producto">×</button>
+      </div>
+      <div class="modal-scroll">
+        <div class="modal-body">
+          <div class="modal-gallery">
+            <div class="modal-main-img">
+              <button type="button" id="prev-img" class="modal-nav" aria-label="Foto anterior">‹</button>
+              <img id="modal-img" alt="">
+              <span id="gallery-count" class="gallery-count" aria-live="polite" hidden></span>
+              <button type="button" id="next-img" class="modal-nav" aria-label="Foto siguiente">›</button>
+            </div>
+            <div id="modal-thumbs" class="modal-thumbs"></div>
           </div>
-          <div id="modal-thumbs" class="modal-thumbs"></div>
+          <div class="modal-info">
+            <p id="modal-meta" class="modal-meta" hidden></p>
+            <p id="modal-descripcion"></p>
+            <h3>Elegí una opción</h3>
+            <div id="modal-filter" class="modal-filter" hidden>
+              <p id="modal-filter-hint"></p>
+              <button type="button" id="modal-show-all" class="filter-reset" aria-controls="modal-precio" aria-expanded="false">Ver todas las opciones</button>
+            </div>
+            <div id="modal-precio"></div>
+            <p class="cart-note">Precios estimados. Confirmá disponibilidad antes de realizar el retiro.</p>
+            <a class="modal-detail-link text-link" id="modal-detail-link" hidden>Ver ficha para compartir</a>
+          </div>
         </div>
-        <div class="modal-info">
-          <h2 id="modal-nombre"></h2>
-          <p id="modal-meta" class="modal-meta" hidden></p>
-          <p id="modal-descripcion"></p>
-          <h3>Elegí una opción</h3>
-          <div id="modal-precio"></div>
-          <p class="cart-note">Precios estimados. Confirmá disponibilidad antes de realizar el retiro.</p>
-          <a class="modal-detail-link text-link" id="modal-detail-link" hidden>Ver ficha para compartir</a>
-          <button type="button" class="button button-primary modal-consult" id="modal-ir-carrito">Ver mi consulta</button>
-        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="modal-summary"><span id="modal-quantity" aria-live="polite"></span><strong id="modal-total"></strong></div>
+        <button type="button" class="button button-primary modal-consult" id="modal-ir-carrito">Ver mi consulta</button>
       </div>
     </div>
   </div>
