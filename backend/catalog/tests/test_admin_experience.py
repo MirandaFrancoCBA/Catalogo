@@ -23,10 +23,10 @@ class AdminExperienceTests(TestCase):
     def setUp(self):
         self.client.force_login(self.editor)
 
-    def test_dashboard_shows_seven_catalog_cards_and_not_user_administration(self):
+    def test_dashboard_shows_eight_catalog_cards_and_not_user_administration(self):
         page = self.client.get(reverse("admin:index"))
         self.assertContains(page, "Administrá tu catálogo")
-        for card in ("products", "site-photos", "categories", "collections", "site-content", "notices", "bulk-prices"):
+        for card in ("products", "site-photos", "categories", "collections", "site-content", "notices", "bulk-prices", "statistics"):
             self.assertContains(page, f'data-dashboard-card="{card}"')
         self.assertNotContains(page, reverse("admin:auth_user_changelist"))
         self.assertContains(page, "catalog/admin/panel.css")

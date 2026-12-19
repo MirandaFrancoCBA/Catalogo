@@ -6,6 +6,10 @@
   <title>{{ product.name }} | El Laberinto · Bialet Massé</title>
   <meta name="description" content="{{ description_meta }}">
   <meta name="theme-color" content="#f8f3e9">
+  <meta name="catalog-events" content="{% url 'catalog-event' %}">
+  <meta name="catalog-csrf-token" content="{{ csrf_token }}">
+  <meta name="catalog-product-id" content="{{ product.pk }}">
+  <script src="{% url 'frontend-asset' 'catalog-metrics.js' %}?v=1" defer></script>
   <link rel="canonical" href="{{ canonical }}">
   <meta property="og:type" content="website">
   <meta property="og:title" content="{{ product.name }} | El Laberinto">
@@ -55,7 +59,7 @@
         </table>
         <div class="detail-actions">
           <a class="button button-primary" href="{{ catalog_link }}">Elegir cantidades en el catálogo</a>
-          <a class="button button-text" href="{{ quote }}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
+          <a class="button button-text" data-product-quote href="{{ quote }}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
         </div>
         <p class="detail-note">Retiro en el local de Bialet Massé, Córdoba · Efectivo o transferencia.</p>
       </div>

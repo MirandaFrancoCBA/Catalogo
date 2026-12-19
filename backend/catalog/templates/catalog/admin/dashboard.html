@@ -18,6 +18,12 @@
         <div class="card-actions">{% if perms.catalog.view_product or perms.catalog.change_product %}<a class="panel-primary" href="{% url 'admin:catalog_product_changelist' %}">Ver productos</a>{% endif %}{% if perms.catalog.add_product %}<a class="panel-link" href="{% url 'admin:catalog_product_add' %}">Agregar producto</a>{% endif %}</div>
       </section>
       {% endif %}
+      {% if perms.catalog.view_dailyproductmetric and perms.catalog.view_dailyquotemetric %}
+      <section class="dashboard-card" data-dashboard-card="statistics">
+        <h2>Estadísticas</h2><p>Productos más explorados e intentos de consulta por WhatsApp.</p>
+        <div class="card-actions"><a class="panel-primary" href="{% url 'admin:catalog_product_statistics' %}">Ver estadísticas</a></div>
+      </section>
+      {% endif %}
       {% if perms.catalog.change_product and perms.catalog.change_variant %}
       <section class="dashboard-card" data-dashboard-card="bulk-prices">
         <h2>Actualizar precios</h2><p>Ajustá varias variantes por porcentaje, con revisión antes de confirmar.</p>

@@ -28,6 +28,11 @@ class SiteContentTests(TestCase):
         self.assertContains(page, "Macetas y decoración <em>directo de fábrica.</em>")
         self.assertContains(page, 'name="site-whatsapp" content="5493541527600"')
         self.assertContains(page, "no realizamos envíos")
+        self.assertEqual(SiteContent.objects.get().instagram_url, "https://www.instagram.com/el.laberinto.bialet/")
+        self.assertContains(page, 'href="https://www.instagram.com/el.laberinto.bialet/"')
+        self.assertNotContains(page, "https://www.instagram.com/laberintobialet/")
+        structured = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page.content.decode(), re.S)[1])
+        self.assertIn("https://www.instagram.com/el.laberinto.bialet/", structured["sameAs"])
         self.assertNotContains(page, 'id="notices-title"')
         self.assertNotContains(page, 'class="opening-hours"')
 

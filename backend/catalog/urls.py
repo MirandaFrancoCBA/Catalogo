@@ -1,5 +1,5 @@
 from django.urls import path
-from . import seo, views
+from . import metrics, seo, views
 
 urlpatterns = [
     path("", views.public_home, name="home"),
@@ -7,6 +7,7 @@ urlpatterns = [
     path("sitemap.xml", seo.sitemap, name="sitemap"),
     path("robots.txt", seo.robots, name="robots"),
     path("healthz/", views.health, name="health"),
+    path("api/estadisticas/evento/", metrics.record_event, name="catalog-event"),
     path("api/catalogo/", views.public_catalog, name="public-catalog"),
     path("api/fotos-del-sitio/", views.public_site_images, name="public-site-images"),
     path("fotos/<int:pk>/<str:digest>/mini-v1.webp", views.public_preview, name="product-preview"),
