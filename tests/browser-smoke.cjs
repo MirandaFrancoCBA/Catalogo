@@ -31,6 +31,7 @@ async function run() {
       const page = await browser.newPage({viewport, deviceScaleFactor: viewport.width <= 720 ? 2 : 1});
       const errors = [];
       const requests = [];
+      const policyViolations = [];
       const metricEvents = [];
       page.on("request", request => {
         requests.push(request.url());
@@ -41,6 +42,11 @@ async function run() {
         response.request().postDataJSON().event === event
       );
       page.on("pageerror", error => errors.push(error.message));
+      page.on("console", message => {
+        if (message.type() === "error" && message.text().includes("Content Security Policy")) {
+          policyViolations.push(message.text());
+        }
+      });
       await page.route("**/*", route => route.request().url().startsWith(base) ? route.continue() : route.abort());
       // Never submit a real WhatsApp message from a test.
       await page.addInitScript(() => {
@@ -55,10 +61,14 @@ async function run() {
           }
         }});
       });
-      await page.goto(base + "/");
+      const homeResponse = await page.goto(base + "/");
       await page.waitForSelector("#catalogo article button.btn-agregar");
       assert.equal(await page.locator("#catalogo article").count(), 12);
       if (externalBase) {
+        const headers = homeResponse.headers();
+        assert.match(headers["content-security-policy"], /script-src 'self'/);
+        assert.match(headers["content-security-policy"], /frame-ancestors 'none'/);
+        assert.equal(headers["permissions-policy"], "camera=(), microphone=(), geolocation=()");
         assert.ok(!requests.some(url => url.endsWith("/api/catalogo/")), "server-rendered catalog avoids duplicate API request");
         assert.equal(await page.locator("#catalog-initial-data").count(), 1);
         const api = await (await page.request.get(base + "/api/catalogo/")).json();
@@ -333,6 +343,7 @@ async function run() {
         Array.isArray(payload.product_ids) && payload.product_ids.every(Number.isSafeInteger)),
         "analytics payload contains event and product IDs only");
       assert.deepEqual(errors, []);
+      assert.deepEqual(policyViolations, [], "storefront features must work within the enforced browser policy");
       await page.close();
       console.log(`Browser smoke passed: ${viewport.width}×${viewport.height}`);
     }

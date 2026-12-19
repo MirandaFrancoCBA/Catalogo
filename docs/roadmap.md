@@ -63,3 +63,28 @@ El administrador permite seleccionar productos de una colección y subir, reempl
 ## Catálogo administrable
 
 La versión Django permite administrar cada producto, sus variantes y fotos, además de reemplazar las imágenes de portada, categorías y mayoristas. El catálogo estático existente sigue funcionando como respaldo histórico, no sincronizado con las ediciones en producción. La importación inicial no sobrescribe cambios posteriores. Las fotos se guardan como WebP en la base de datos para evitar pérdida por almacenamiento efímero; se reevaluará almacenamiento de objetos si aumenta significativamente el catálogo.
+
+## Cierre de la entrega inicial
+
+### Desarrollo y verificación técnica
+
+- [x] Flujo minorista y mayorista, cotización en WhatsApp sin pasarela de pagos.
+- [x] Catálogo persistente en Neon y administración de productos, variantes, fotos, colecciones, precios y contenido.
+- [x] Compra mínima mayorista configurable, recálculo masivo explícito y revisión/exportación de catálogo.
+- [x] Diseño adaptable, fichas públicas, navegación por categorías y colecciones, enlaces de contacto y crédito de MasseDev.
+- [x] SEO técnico: metadatos, sitemap dinámico y robots; Search Console verificado y sitemap enviado por el propietario.
+- [x] Base de seguridad: secreto y base de datos obligatorios en producción, HTTPS, HSTS, cookies seguras, protección CSRF, validación de imágenes y permisos de administración. Política de contenido restrictiva en portada y fichas y permisos del navegador limitados (sin cámara, micrófono ni geolocalización). El administrador conserva su protección Django; la política de contenido pública no se impone a sus widgets. La revisión de despliegue de Django mantiene dos avisos de HSTS (subdominios y precarga): se conserva HTTPS obligatorio y HSTS en el host actual, sin imponer compromisos sobre subdominios ni precarga antes de tener un dominio propio.
+- [ ] Validar el comportamiento de producción tras cada despliegue y revisar los errores de aplicación.
+- [ ] Mantener dependencias actualizadas, revisar los accesos de administración y verificar periódicamente la recuperación de la base. No equivale a una auditoría externa de seguridad; la protección ante intentos repetidos de login merece evaluación específica.
+
+### Aceptación y contenido del negocio
+
+- [ ] Confirmar precios de venta reales y revisar el CSV de variantes.
+- [ ] Completar las medidas numéricas y materiales cuando correspondan; evitar datos inventados.
+- [ ] Reemplazar o agregar fotografías reales y asociar productos a sus colecciones; verificar horarios, contacto y condiciones comerciales.
+- [ ] Validar una consulta real minorista y mayorista con la persona que administra el negocio (sin procesar pagos automáticos).
+- [ ] Revisar cobertura e indexación en Search Console después del rastreo. La indexación no queda garantizada por enviar el sitemap.
+
+### Mejoras futuras (fuera del alcance de esta entrega)
+
+- Novedades y piezas de temporada: explorar una sección editorial para productos esporádicos, como figuras de cemento (mexicanos dormidos). Preferir una categoría descriptiva «Figuras de cemento» y una marca administrable de novedad/temporada para exhibición temporal. No crear productos ficticios ni implementar hasta acordar el cierre de la entrega inicial.
