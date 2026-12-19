@@ -1,3 +1,4 @@
+from collections import Counter
 from pathlib import Path
 import re
 
@@ -11,8 +12,8 @@ from django.utils.html import format_html, json_script
 from django.views.decorators.cache import never_cache, cache_control
 from django.views.decorators.http import require_safe
 
-from .models import ProductImage, SitePhoto
-from .public_products import catalog_payload, catalog_products, price_text
+from .models import Collection, ProductImage, SitePhoto
+from .public_products import catalog_payload, catalog_products, price_text, visible_products
 from .site_content import render_site_content
 from .site_photos import render_site_photos
 
@@ -89,6 +90,39 @@ def admin_photo(request, pk):
         return image_bytes_response(image.preview_data or image.data, image.sha256 + "-mini-v1")
     return photo_response(image)
 
+@require_safe
+@cache_control(public=True, max_age=86400)
+def public_collection_cover(request, pk, digest):
+    if not visible_products().filter(collections__pk=pk, collections__is_active=True).exists():
+        raise Http404
+    try:
+        collection = Collection.objects.only("cover_data", "cover_sha256").get(
+            pk=pk, cover_sha256=digest, is_active=True,
+        )
+    except Collection.DoesNotExist as exc:
+        raise Http404 from exc
+    if not collection.cover_data:
+        raise Http404
+    if request.headers.get("If-None-Match") == f'"{collection.cover_sha256}"':
+        return HttpResponse(status=304, headers={"ETag": f'"{collection.cover_sha256}"'})
+    return image_bytes_response(collection.cover_data, collection.cover_sha256)
+
+
+@staff_member_required
+@never_cache
+@require_safe
+def admin_collection_cover(request, pk):
+    if not (request.user.has_perm("catalog.view_collection") or request.user.has_perm("catalog.change_collection")):
+        raise Http404
+    try:
+        collection = Collection.objects.only("cover_data", "cover_sha256").get(pk=pk)
+    except Collection.DoesNotExist as exc:
+        raise Http404 from exc
+    if not collection.cover_data:
+        raise Http404
+    return image_bytes_response(collection.cover_data, collection.cover_sha256)
+
+
 REPOSITORY = Path(settings.BASE_DIR).parent
 FRONTEND_ASSETS = {"style.css", "responsive.css", "script.js", "catalog-core.js", "catalog-metrics.js"}
 
@@ -115,13 +149,30 @@ def public_home(request):
     html = html.replace("https://el-laberinto-lvar.onrender.com/", request.build_absolute_uri("/"))
     # The initial HTML exposes real detail links even before JS or if it fails.
     entries = catalog_payload(catalog_products())
+    counts = Counter(c["slug"] for entry in entries for c in entry["colecciones"])
+    selected = request.GET.get("coleccion", "")
+    selected = selected if selected in counts else ""
+    collections = []
+    for collection in Collection.objects.filter(is_active=True, slug__in=counts).defer("cover_data"):
+        collections.append({
+            "name": collection.name,
+            "slug": collection.slug,
+            "description": collection.description,
+            "count": counts[collection.slug],
+            "cover_url": reverse("collection-cover", args=[collection.pk, collection.cover_sha256])
+                if collection.cover_sha256 else "",
+            "alt": collection.cover_alt_text or collection.name,
+        })
+    collection_markup = render_to_string("catalog/public_collections.html", {"collections": collections})
+    html = html.replace("<!--catalog-collections-->", collection_markup, 1)
+    displayed = [entry for entry in entries if not selected or any(c["slug"] == selected for c in entry["colecciones"])]
     cards_entries = [{**entry, "min_price": price_text(min(option["price"] for option in entry["opciones"]))}
-                     for entry in entries]
+                     for entry in displayed]
     cards = render_to_string("catalog/public_cards.html", {"products": cards_entries})
     html = html.replace("</body>", str(json_script(entries, "catalog-initial-data")) + "\n</body>", 1)
     html = html.replace('<section id="catalogo" class="grid" aria-label="Productos"></section>',
                         '<section id="catalogo" class="grid" aria-label="Productos">' + cards + '</section>', 1)
-    html = html.replace("Cargando catálogo…", f"{len(entries)} producto" + ("s" if len(entries) != 1 else ""), 1)
+    html = html.replace("Cargando catálogo…", f"{len(displayed)} producto" + ("s" if len(displayed) != 1 else ""), 1)
     html = html.replace("Activá JavaScript para explorar el catálogo.", "Podés abrir las fichas de los productos o activar JavaScript para usar los filtros y el carrito.", 1)
     return HttpResponse(render_site_content(render_site_photos(html, request)), content_type="text/html; charset=utf-8")
 

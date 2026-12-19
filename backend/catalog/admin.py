@@ -10,7 +10,7 @@ from django.utils.html import format_html
 from .admin_prices import bulk_prices_view
 from .admin_readiness import readiness_view, price_list_csv
 from .metrics import statistics_view
-from .forms import ProductImageForm, ProductImageFormSet, SitePhotoForm, VariantForm
+from .forms import CollectionForm, CollectionProductsForm, ProductImageForm, ProductImageFormSet, SitePhotoForm, VariantForm
 from .models import Category, Collection, Product, ProductImage, SitePhoto, Variant, SiteContent, Notice
 from .site_photos import original_site_photos
 
@@ -46,10 +46,55 @@ class CategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Collection)
 class CollectionAdmin(admin.ModelAdmin):
-    list_display = ("name", "position", "is_active")
+    form = CollectionForm
+    list_display = ("name", "product_count", "has_cover", "position", "is_active")
     list_editable = ("position", "is_active")
     prepopulated_fields = {"slug": ("name",)}
     search_fields = ("name",)
+    readonly_fields = ("cover_preview",)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).defer("cover_data").annotate(
+            product_count_value=Count("products", distinct=True),
+        )
+
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        if request.user.has_perm("catalog.change_product") and (
+            self.has_add_permission(request) if obj is None else self.has_change_permission(request, obj)
+        ):
+            kwargs["form"] = CollectionProductsForm
+        return super().get_form(request, obj, change=change, **kwargs)
+
+    def get_fields(self, request, obj=None):
+        available = super().get_fields(request, obj)
+        order = ("name", "slug", "description", "cover_preview", "cover_upload", "cover_alt_text",
+                 "remove_cover", "products", "position", "is_active")
+        return [field for field in order if field in available]
+
+    @admin.display(description="Productos asignados", ordering="product_count_value")
+    def product_count(self, collection):
+        return collection.product_count_value
+
+    @admin.display(description="Portada", boolean=True)
+    def has_cover(self, collection):
+        return bool(collection.cover_sha256)
+
+    @admin.display(description="Vista previa de portada")
+    def cover_preview(self, collection):
+        if collection and collection.pk and collection.cover_sha256:
+            url = reverse("admin-collection-cover", args=[collection.pk])
+            return format_html(
+                '<figure class="catalog-photo-preview" data-photo-preview>'
+                '<img src="{}" data-saved-src="{}" alt="{}" loading="lazy">'
+                '<figcaption data-photo-status aria-live="polite">Foto guardada</figcaption></figure>',
+                url, url, collection.cover_alt_text or collection.name,
+            )
+        return format_html(
+            '<figure class="catalog-photo-preview is-empty" data-photo-preview>'
+            '<img alt="Vista previa de la foto elegida" hidden>'
+            '<figcaption data-photo-status aria-live="polite">{}</figcaption></figure>',
+            "Elegí una foto para ver la vista previa.",
+        )
 
 
 class VariantInline(admin.TabularInline):
@@ -116,6 +161,7 @@ class ProductAdmin(admin.ModelAdmin):
     def formfield_for_manytomany(self, db_field, request, **kwargs):
         if db_field.name == "collections":
             kwargs["widget"] = forms.CheckboxSelectMultiple
+            kwargs["queryset"] = Collection.objects.defer("cover_data")
             kwargs["help_text"] = "Marcá las colecciones que correspondan. Podés crear más desde el panel."
         return super().formfield_for_manytomany(db_field, request, **kwargs)
 

@@ -1,8 +1,10 @@
+from hashlib import sha256
+
 from django import forms
 from django.core.exceptions import ValidationError
 
 from .images import make_preview_v1, make_site_preview_v1, optimize_image
-from .models import ProductImage, SitePhoto, Variant
+from .models import Collection, Product, ProductImage, SitePhoto, Variant
 
 
 class ProductImageForm(forms.ModelForm):
@@ -77,6 +79,62 @@ class SitePhotoForm(ProductImageForm):
         elif not self.instance.pk:
             raise ValidationError("Seleccioná una foto para subir.")
         return upload
+
+
+class CollectionForm(forms.ModelForm):
+    cover_upload = forms.FileField(
+        label="Subir o reemplazar portada", required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp", "data-catalog-photo-upload": "true"}),
+        help_text="Foto real de la colección. JPG, PNG o WebP, máximo 8 MB. Se optimiza automáticamente.",
+    )
+    remove_cover = forms.BooleanField(label="Quitar portada actual", required=False)
+
+    class Meta:
+        model = Collection
+        fields = ("name", "slug", "description", "cover_alt_text", "position", "is_active")
+
+    def clean_cover_upload(self):
+        upload = self.cleaned_data.get("cover_upload")
+        if upload:
+            self.cover_preview_data = make_preview_v1(optimize_image(upload).data)
+        return upload
+
+    def clean(self):
+        data = super().clean()
+        if data.get("cover_upload") and data.get("remove_cover"):
+            self.add_error("remove_cover", "Elegí reemplazar la portada o quitarla, no ambas opciones.")
+        return data
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        if getattr(self, "cover_preview_data", None):
+            instance.cover_data = self.cover_preview_data
+            instance.cover_sha256 = sha256(instance.cover_data).hexdigest()
+        elif self.cleaned_data.get("remove_cover"):
+            instance.cover_data = b""
+            instance.cover_sha256 = ""
+        if commit:
+            instance.save()
+            self.save_m2m()
+        return instance
+
+
+class CollectionProductsForm(CollectionForm):
+    products = forms.ModelMultipleChoiceField(
+        label="Productos de esta colección", queryset=Product.objects.all(),
+        widget=forms.CheckboxSelectMultiple, required=False,
+        help_text="Marcá las piezas que realmente pertenecen a este diseño. Las que están ocultas no aparecen en la web.",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields["products"].initial = self.instance.products.values_list("pk", flat=True)
+
+    def _save_m2m(self):
+        super()._save_m2m()
+        if "products" in self.cleaned_data:
+            self.instance.products.set(self.cleaned_data["products"])
 
 
 class VariantForm(forms.ModelForm):

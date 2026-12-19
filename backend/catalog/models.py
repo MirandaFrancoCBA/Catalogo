@@ -31,6 +31,9 @@ class Collection(models.Model):
     name = models.CharField("nombre", max_length=100)
     slug = models.SlugField("identificador", max_length=100, unique=True)
     description = models.TextField("descripción", blank=True)
+    cover_alt_text = models.CharField("descripción de portada", max_length=180, blank=True)
+    cover_data = models.BinaryField(editable=False, default=bytes)
+    cover_sha256 = models.CharField(max_length=64, editable=False, blank=True, default="")
     position = models.PositiveIntegerField("orden", default=0)
     is_active = models.BooleanField("visible", default=True)
 

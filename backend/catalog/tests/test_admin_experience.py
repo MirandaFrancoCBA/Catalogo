@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from catalog.images import optimize_image
-from catalog.models import Product, ProductImage, SitePhoto, Variant
+from catalog.models import Collection, Product, ProductImage, SitePhoto, Variant
 from catalog.site_photos import original_site_photos
 from .test_catalog import uploaded_photo
 
@@ -189,3 +189,60 @@ class AdminExperienceTests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 200)
         self.client.logout()
         self.assertEqual(self.client.get(url).status_code, 302)
+
+    def test_collection_editor_assigns_products_and_manages_own_cover(self):
+        add = reverse("admin:catalog_collection_add")
+        page = self.client.get(add)
+        self.assertContains(page, 'name="products"')
+        self.assertContains(page, 'name="cover_upload"')
+        response = self.client.post(add, {
+            "name": "Jardín de prueba", "slug": "jardin-prueba", "description": "Diseños de prueba",
+            "cover_alt_text": "Detalle floral", "position": "1", "is_active": "on",
+            "products": ["1", "2"], "cover_upload": uploaded_photo("orange", dimensions=(1600, 900)),
+            "_save": "Guardar",
+        })
+        self.assertEqual(response.status_code, 302, response.content[:300])
+        collection = Collection.objects.get(slug="jardin-prueba")
+        self.assertEqual(set(collection.products.values_list("pk", flat=True)), {1, 2})
+        self.assertTrue(collection.cover_data)
+        digest = collection.cover_sha256
+        cover = reverse("collection-cover", args=[collection.pk, digest])
+        self.assertEqual(self.client.get(cover)["Content-Type"], "image/webp")
+        from PIL import Image
+        from io import BytesIO
+        image = Image.open(BytesIO(bytes(collection.cover_data)))
+        self.assertLessEqual(max(image.size), 520)
+        change = reverse("admin:catalog_collection_change", args=[collection.pk])
+        page = self.client.get(change)
+        self.assertContains(page, reverse("admin-collection-cover", args=[collection.pk]))
+        self.assertContains(page, 'data-photo-preview')
+        self.assertEqual(set(page.context["adminform"].form["products"].value()), {1, 2})
+        response = self.client.post(change, {
+            "name": collection.name, "slug": collection.slug, "description": collection.description,
+            "cover_alt_text": collection.cover_alt_text, "position": "1", "is_active": "on",
+            "products": ["2"], "remove_cover": "on", "_save": "Guardar",
+        })
+        self.assertEqual(response.status_code, 302)
+        collection.refresh_from_db()
+        self.assertEqual(set(collection.products.values_list("pk", flat=True)), {2})
+        self.assertEqual(collection.cover_sha256, "")
+        self.assertEqual(self.client.get(cover).status_code, 404)
+        self.assertEqual(self.client.get(reverse("admin-collection-cover", args=[collection.pk])).status_code, 404)
+
+    def test_collection_membership_requires_product_change_permission(self):
+        collection = Collection.objects.create(name="Prueba", slug="prueba")
+        collection.products.add(1)
+        editor = get_user_model().objects.create_user("collection-only", is_staff=True)
+        editor.user_permissions.add(Permission.objects.get(codename="change_collection"))
+        self.client.force_login(editor)
+        url = reverse("admin:catalog_collection_change", args=[collection.pk])
+        page = self.client.get(url)
+        self.assertEqual(page.status_code, 200)
+        self.assertNotContains(page, 'name="products"')
+        response = self.client.post(url, {
+            "name": "Prueba editada", "slug": "prueba", "description": "",
+            "cover_alt_text": "", "position": "0", "is_active": "on",
+            "products": ["2"], "_save": "Guardar",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(set(collection.products.values_list("pk", flat=True)), {1})

@@ -84,6 +84,16 @@ p { color: var(--muted); }
 .category-card img { width: 100%; height: auto; aspect-ratio: 1.5; object-fit: cover; object-position: center; }
 .category-card > span { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 13px; font-weight: 650; font-size: .96rem; }
 .category-card > span > span { color: var(--terra); }
+/* Published collections have their own owner-selected cover, never a guessed photo. */
+.collection-section { padding-block: 0 clamp(36px,6vw,68px); }
+.collection-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 16px; }
+.collection-card { display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.collection-card:hover, .collection-card:focus-visible { border-color: var(--terra); }
+.collection-card img { width: 100%; height: auto; aspect-ratio: 1.5; object-fit: cover; }
+.collection-card-copy { display: grid; gap: 6px; padding: 16px; overflow-wrap: anywhere; }
+.collection-card h3 { font-family: var(--serif); font-weight: 400; font-size: 1.4rem; line-height: 1.2; color: var(--ink); }
+.collection-card p { font-size: .85rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.collection-card small { color: var(--green); font-weight: 650; }
 .catalog-section { padding-block: 30px 76px; border-top: 1px solid var(--line); }
 .catalog-mode { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 18px; }
 .mode-switch { display: inline-flex; gap: 3px; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 4px; }

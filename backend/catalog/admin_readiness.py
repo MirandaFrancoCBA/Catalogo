@@ -2,11 +2,11 @@
 import csv
 
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch, Q
 from django.http import HttpResponse, HttpResponseNotAllowed
 from django.template.response import TemplateResponse
 
-from .models import Variant
+from .models import Collection, Variant
 from .public_products import visible_products
 
 
@@ -73,7 +73,7 @@ def price_list_csv(model_admin, request):
     ])
     visible_ids = set(visible_products().values_list("pk", flat=True))
     variants = Variant.objects.select_related("product", "product__category").prefetch_related(
-        "product__collections"
+        Prefetch("product__collections", queryset=Collection.objects.defer("cover_data"))
     ).order_by("product__position", "product__name", "position", "pk")
     for variant in variants.iterator(chunk_size=200):
         product = variant.product

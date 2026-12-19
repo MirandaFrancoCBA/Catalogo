@@ -56,6 +56,10 @@ El pie de la portada y de las fichas incluye una invitación a conocer MasseDev,
 
 Desde **Revisar catálogo** se descarga una lista CSV interna para verificar variantes, medidas y precios en una planilla. Es de solo lectura, requiere permisos de producto y variante y no modifica el catálogo. Las opciones ocultas se identifican explícitamente.
 
+## Colecciones visuales
+
+El administrador permite seleccionar productos de una colección y subir, reemplazar o quitar una portada real optimizada en WebP. La selección requiere permisos para editar productos. Solo las colecciones activas que contienen productos publicados aparecen en la portada, sin inventar fotografías; las que no tienen portada muestran una tarjeta de texto. Cada tarjeta enlaza a un filtro compartible del catálogo, usable también sin JavaScript.
+
 ## Catálogo administrable
 
 La versión Django permite administrar cada producto, sus variantes y fotos, además de reemplazar las imágenes de portada, categorías y mayoristas. El catálogo estático existente sigue funcionando como respaldo histórico, no sincronizado con las ediciones en producción. La importación inicial no sobrescribe cambios posteriores. Las fotos se guardan como WebP en la base de datos para evitar pérdida por almacenamiento efímero; se reevaluará almacenamiento de objetos si aumenta significativamente el catálogo.
