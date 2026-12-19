@@ -144,7 +144,7 @@ def original_photo(request, filename):
 def public_site_images(request):
     response = JsonResponse({
         photo.slot: {"url": reverse("site-photo", args=[photo.pk, photo.sha256]), "alt": photo.alt_text}
-        for photo in SitePhoto.objects.filter(is_active=True).defer("data")
+        for photo in SitePhoto.objects.filter(is_active=True).defer("data", "preview_data")
     }, json_dumps_params={"ensure_ascii": False})
     response["X-Robots-Tag"] = "noindex"
     return response
@@ -154,10 +154,29 @@ def public_site_images(request):
 @cache_control(public=True, max_age=86400)
 def public_site_photo(request, pk, digest):
     try:
-        photo = SitePhoto.objects.get(pk=pk, sha256=digest, is_active=True)
+        photo = SitePhoto.objects.defer("preview_data").get(pk=pk, sha256=digest, is_active=True)
     except SitePhoto.DoesNotExist as exc:
         raise Http404 from exc
+    if request.headers.get("If-None-Match") == f'"{photo.sha256}"':
+        return HttpResponse(status=304, headers={"ETag": f'"{photo.sha256}"'})
     return photo_response(photo)
+
+
+@require_safe
+@cache_control(public=True, max_age=86400)
+def public_site_preview(request, pk, digest):
+    try:
+        photo = SitePhoto.objects.only("preview_data", "sha256").get(
+            pk=pk, sha256=digest, is_active=True, preview_width__gt=0
+        )
+    except SitePhoto.DoesNotExist as exc:
+        raise Http404 from exc
+    if not photo.preview_data:
+        raise Http404
+    etag = f"{photo.sha256}-site-mini-v1"
+    if request.headers.get("If-None-Match") == f'"{etag}"':
+        return HttpResponse(status=304, headers={"ETag": f'"{etag}"'})
+    return image_bytes_response(photo.preview_data, etag)
 
 
 @staff_member_required
@@ -167,7 +186,7 @@ def admin_site_photo(request, pk):
     if not request.user.has_perm("catalog.view_sitephoto") and not request.user.has_perm("catalog.change_sitephoto"):
         raise Http404
     try:
-        photo = SitePhoto.objects.get(pk=pk)
+        photo = SitePhoto.objects.defer("preview_data").get(pk=pk)
     except SitePhoto.DoesNotExist as exc:
         raise Http404 from exc
     return photo_response(photo)

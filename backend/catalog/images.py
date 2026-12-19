@@ -33,6 +33,23 @@ def make_preview_v1(data):
         return output.getvalue()
 
 
+SITE_PREVIEW_WIDTH = 640
+
+
+def make_site_preview_v1(data):
+    """Return a smaller WebP and its actual width, or no derivative."""
+    data = bytes(data)
+    with Image.open(BytesIO(data)) as image:
+        if image.width <= SITE_PREVIEW_WIDTH:
+            return b"", 0
+        height = max(1, round(image.height * SITE_PREVIEW_WIDTH / image.width))
+        image = image.resize((SITE_PREVIEW_WIDTH, height), Image.Resampling.LANCZOS)
+        output = BytesIO()
+        image.save(output, format="WEBP", quality=76, method=4)
+        preview = output.getvalue()
+        return (preview, SITE_PREVIEW_WIDTH) if len(preview) < len(data) else (b"", 0)
+
+
 def optimize_image(upload):
     """Validate and re-encode photos, discarding EXIF and original file names."""
     try:

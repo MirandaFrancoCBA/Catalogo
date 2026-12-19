@@ -1,7 +1,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
 
-from .images import make_preview_v1, optimize_image
+from .images import make_preview_v1, make_site_preview_v1, optimize_image
 from .models import ProductImage, SitePhoto, Variant
 
 
@@ -40,6 +40,8 @@ class ProductImageForm(forms.ModelForm):
             instance.width, instance.height = photo.width, photo.height
             if isinstance(instance, ProductImage):
                 instance.preview_data = make_preview_v1(photo.data)
+            elif isinstance(instance, SitePhoto):
+                instance.preview_data, instance.preview_width = make_site_preview_v1(photo.data)
         if commit:
             instance.save()
             self.save_m2m()

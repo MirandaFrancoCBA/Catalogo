@@ -143,7 +143,7 @@ class SitePhotoAdmin(admin.ModelAdmin):
     list_filter = ("is_active",)
 
     def get_queryset(self, request):
-        return super().get_queryset(request).defer("data")
+        return super().get_queryset(request).defer("data", "preview_data")
 
     @admin.display(description="Vista previa")
     def preview(self, image):

@@ -155,6 +155,8 @@ class SitePhoto(models.Model):
     alt_text = models.CharField("descripción de la foto", max_length=180)
     is_active = models.BooleanField("usar esta foto", default=True, help_text="Si está desactivada, se usa la foto original del sitio.")
     data = models.BinaryField(editable=False)
+    preview_data = models.BinaryField(editable=False, default=bytes)
+    preview_width = models.PositiveIntegerField(editable=False, default=0)
     sha256 = models.CharField(max_length=64, editable=False)
     width = models.PositiveIntegerField(editable=False)
     height = models.PositiveIntegerField(editable=False)
