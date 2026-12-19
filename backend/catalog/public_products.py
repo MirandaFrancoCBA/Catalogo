@@ -18,7 +18,7 @@ def catalog_products():
     return visible_products().select_related("category").prefetch_related(
         Prefetch("variants", queryset=Variant.objects.filter(is_active=True), to_attr="public_variants"),
         Prefetch("images", queryset=ProductImage.objects.filter(is_active=True).defer("data", "preview_data"), to_attr="public_images"),
-        Prefetch("collections", queryset=Collection.objects.filter(is_active=True), to_attr="public_collections"),
+        Prefetch("collections", queryset=Collection.objects.filter(is_active=True).defer("cover_data"), to_attr="public_collections"),
     )
 
 

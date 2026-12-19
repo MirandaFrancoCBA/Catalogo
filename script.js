@@ -434,6 +434,10 @@ function renderFilterChips() {
 function applyFilters() {
   if (!catalogReady) return;
   const filters = readFilters();
+  const url = new URL(window.location.href);
+  if (filters.collection) url.searchParams.set("coleccion", filters.collection);
+  else url.searchParams.delete("coleccion");
+  if (url.href !== window.location.href) history.replaceState(null, "", url.href);
   renderFilterChips();
   renderProducts(core.filterProducts(products, filters), filters);
 }
@@ -463,6 +467,8 @@ function initFilters() {
   const select = byId("filtro-coleccion");
   select.replaceChildren(new Option("Todas", ""));
   [...collections].sort((a, b) => a[1].localeCompare(b[1], "es")).forEach(([slug, name]) => select.add(new Option(name, slug)));
+  const selectedCollection = new URLSearchParams(window.location.search).get("coleccion");
+  if (collections.has(selectedCollection)) select.value = selectedCollection;
   byId("collection-field").hidden = !collections.size;
   byId("featured-field").hidden = !products.some(p => p.destacado === true);
   byId("commercial-filters").hidden = byId("collection-field").hidden && byId("featured-field").hidden;

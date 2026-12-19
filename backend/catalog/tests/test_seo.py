@@ -7,7 +7,7 @@ from django.urls import reverse
 from django.utils.html import escape
 
 from catalog.images import make_preview_v1, optimize_image
-from catalog.models import Category, Product, ProductImage, SiteContent, SitePhoto, Variant
+from catalog.models import Category, Collection, Product, ProductImage, SiteContent, SitePhoto, Variant
 from .test_catalog import uploaded_photo
 
 
@@ -144,3 +144,46 @@ class SeoTests(TestCase):
         page = self.client.get(reverse("home"))
         self.assertNotContains(page, "google-site-verification")
         self.assertNotContains(page, "<script>alert(1)</script>")
+
+    def test_collection_cards_filters_cover_and_visibility(self):
+        self.assertNotContains(self.client.get(reverse("home")), 'id="colecciones"')
+        collection = Collection.objects.create(name="Botánica", slug="botanica", description="Piezas florales")
+        empty = Collection.objects.create(name="Vacía", slug="vacia")
+        hidden = Collection.objects.create(name="Oculta", slug="oculta", is_active=False)
+        self.product.collections.add(collection, hidden)
+        other = Product.objects.create(name="Otro producto", slug="otro-producto", category=self.category, is_published=True)
+        Variant.objects.create(product=other, name="Única", retail_price=100)
+        ProductImage.objects.create(product=other, data=self.image.data, preview_data=self.image.preview_data,
+            sha256=self.image.sha256, width=self.image.width, height=self.image.height)
+        page = self.client.get(reverse("home"))
+        self.assertContains(page, 'id="colecciones"')
+        self.assertContains(page, "Botánica")
+        self.assertContains(page, "Piezas florales")
+        self.assertContains(page, "?coleccion=botanica#catalogo-seccion")
+        self.assertNotContains(page, "?coleccion=vacia")
+        self.assertNotContains(page, "?coleccion=oculta")
+        self.assertNotContains(page, "fotos-colecciones/")
+        page = self.client.get(reverse("home"), {"coleccion": "botanica"})
+        self.assertContains(page, f'<h3><a href="{self.detail_url()}">Maceta artesanal</a></h3>')
+        self.assertNotContains(page, f'<h3><a href="/productos/{other.pk}/otro-producto/">Otro producto</a></h3>')
+        self.assertEqual(self.client.get(reverse("public-catalog")).json()[0]["colecciones"], [{"slug": "botanica", "nombre": "Botánica"}])
+        from hashlib import sha256
+        data = make_preview_v1(self.image.data)
+        collection.cover_data = data
+        collection.cover_sha256 = sha256(data).hexdigest()
+        collection.cover_alt_text = "Portada floral"
+        collection.save()
+        url = reverse("collection-cover", args=[collection.pk, collection.cover_sha256])
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/webp")
+        self.assertEqual(response.content, data)
+        page = self.client.get(reverse("home"))
+        self.assertContains(page, url)
+        self.assertContains(page, 'alt="Portada floral"')
+        self.assertEqual(self.client.get(url, headers={"If-None-Match": response["ETag"]}).status_code, 304)
+        self.assertEqual(self.client.get(reverse("admin-collection-cover", args=[collection.pk])).status_code, 302)
+        collection.is_active = False
+        collection.save(update_fields=["is_active"])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertNotContains(self.client.get(reverse("home")), 'id="colecciones"')
