@@ -6,7 +6,7 @@ La base del catálogo es PostgreSQL (Neon); Render no es el repositorio de datos
 
 - El proyecto está en el plan gratuito de Neon: historial de hasta seis horas y un snapshot manual incluido, sin copias programadas.
 - Snapshot manual: `cierre-v1-2026-12-19`. Se restauró en la rama aislada `prueba-recuperacion-v1` sin finalizar el reemplazo de producción.
-- La comprobación de solo lectura recuperó 12 productos, 93 variantes, 27 fotografías con datos binarios y las nueve migraciones originales del catálogo. La huella de todos los precios coincide con producción y los 27 archivos binarios coinciden con sus respectivos SHA-256 almacenados. La rama de verificación no está conectada a Render; no usarla como base de la aplicación.
+- La comprobación de solo lectura recuperó 12 productos, 93 variantes, 27 fotografías con datos binarios y las nueve migraciones originales del catálogo. La huella de todos los precios coincide con producción y los 27 archivos binarios coinciden con sus respectivos SHA-256 almacenados. La rama de verificación no se conectó a Render. Se eliminó después de la integración del PR #237 y la confirmación del propietario; se verificó que permanecen la rama de producción y el snapshot original.
 - La copia manual de Neon no sustituye un respaldo independiente. La exportación local descrita a continuación todavía debe ejecutarse en un equipo del propietario.
 
 ## Rutina sin cambiar el plan
