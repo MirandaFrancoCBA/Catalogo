@@ -3,7 +3,8 @@
 {% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Inicio</a> › Revisar catálogo</div>{% endblock %}
 {% block content %}
 <div id="content-main" class="catalog-dashboard">
-  <div class="panel-intro"><p>Revisá qué información falta completar antes de promocionar el catálogo. Los conteos se actualizan al guardar cada producto; no certifican que los datos o las fotos sean correctos.</p></div>
+  <div class="panel-intro"><p>Revisá qué información falta completar antes de promocionar el catálogo. Los conteos se actualizan al guardar cada producto; no certifican que los datos o las fotos sean correctos.</p><a class="panel-primary" href="{% url 'admin:catalog_product_price_list' %}">Descargar lista CSV</a></div>
+  <p class="statistics-note">La lista incluye una fila por variante, incluso las ocultas, con medidas y precios para revisar en Excel o Google Sheets. Descargarla no modifica el catálogo.</p>
   <div class="statistics-grid">
     <section class="statistics-card"><h2>Productos visibles en la web</h2><strong id="readiness-published">{{ published_count }}</strong><span>{{ public_variants }} variantes activas</span></section>
     <section class="statistics-card"><h2>Variantes públicas sin precio mayorista</h2><strong id="readiness-wholesale">{{ pending_wholesale }}</strong><span>De {{ public_variants }} variantes. Los importes vacíos quedan a consultar.</span></section>

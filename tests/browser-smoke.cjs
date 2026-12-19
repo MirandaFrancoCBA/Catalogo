@@ -82,6 +82,11 @@ async function run() {
         await image.evaluate(img => img.decode());
         assert.match(await image.evaluate(img => img.currentSrc), /img\/optimized\/v1\/.+-(360|640)\.webp$/);
       }
+      const credit = page.locator(".site-footer .developer-credit");
+      assert.ok(await credit.isVisible());
+      const developerUrl = new URL(await credit.getByRole("link",{name:"Conocé MasseDev",exact:true}).getAttribute("href"));
+      assert.equal(developerUrl.origin,"https://massedev-ar.github.io");
+      assert.equal(developerUrl.searchParams.get("utm_source"),"el_laberinto");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "horizontal overflow");
       await page.locator('[data-category="fuentes"]').click();
       assert.equal(await page.locator("#catalogo article").count(), 3);
@@ -267,6 +272,7 @@ async function run() {
         await page.locator("[data-product-quote]").click();
         assert.equal((await directMetric).status(),204);
         assert.ok(await page.locator(".detail-heading h1").isVisible());
+        assert.ok(await page.locator(".site-footer .developer-link").isVisible());
         assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), base + href);
         assert.ok(await page.locator(".detail-prices tbody tr").count() > 0);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "product detail overflow");

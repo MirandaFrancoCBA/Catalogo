@@ -50,6 +50,12 @@ La gestión de precios, fotos, medidas, colecciones y contenido ya existe en el 
 
 Las consultas por WhatsApp permiten aclarar el medio de pago, incluido efectivo combinado con transferencia. El negocio confirma disponibilidad, precio y retiro. El seguimiento de interés por producto y consultas es orientativo: no registra ventas ni sustituye el seguimiento comercial.
 
+## Atribución y revisión de precios
+
+El pie de la portada y de las fichas incluye una invitación a conocer MasseDev, con enlace a su sitio institucional. El enlace identifica la procedencia mediante parámetros UTM; no se agrega ningún rastreador.
+
+Desde **Revisar catálogo** se descarga una lista CSV interna para verificar variantes, medidas y precios en una planilla. Es de solo lectura, requiere permisos de producto y variante y no modifica el catálogo. Las opciones ocultas se identifican explícitamente.
+
 ## Catálogo administrable
 
 La versión Django permite administrar cada producto, sus variantes y fotos, además de reemplazar las imágenes de portada, categorías y mayoristas. El catálogo estático existente sigue funcionando como respaldo histórico, no sincronizado con las ediciones en producción. La importación inicial no sobrescribe cambios posteriores. Las fotos se guardan como WebP en la base de datos para evitar pérdida por almacenamiento efímero; se reevaluará almacenamiento de objetos si aumenta significativamente el catálogo.

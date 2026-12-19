@@ -1,16 +1,23 @@
 """Read-only inventory of catalog data still needing editorial review."""
+import csv
+
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
-from django.http import HttpResponseNotAllowed
+from django.http import HttpResponse, HttpResponseNotAllowed
 from django.template.response import TemplateResponse
 
+from .models import Variant
 from .public_products import visible_products
 
 
-def readiness_view(model_admin, request):
+def require_readiness_permission(model_admin, request):
     can_view_variants = request.user.has_perm("catalog.view_variant") or request.user.has_perm("catalog.change_variant")
     if not (model_admin.has_view_or_change_permission(request) and can_view_variants):
         raise PermissionDenied
+
+
+def readiness_view(model_admin, request):
+    require_readiness_permission(model_admin, request)
     if request.method not in ("GET", "HEAD"):
         return HttpResponseNotAllowed(["GET", "HEAD"])
 
@@ -39,3 +46,43 @@ def readiness_view(model_admin, request):
         "can_edit_variants": request.user.has_perm("catalog.change_variant"),
         "can_edit_photos": request.user.has_perm("catalog.change_productimage"),
     })
+
+
+def spreadsheet_text(value):
+    """Neutralize text that spreadsheet applications could interpret as a formula."""
+    value = str(value)
+    if value.startswith(("\t", "\r", "\n")) or value.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
+def price_list_csv(model_admin, request):
+    require_readiness_permission(model_admin, request)
+    if request.method not in ("GET", "HEAD"):
+        return HttpResponseNotAllowed(["GET", "HEAD"])
+
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="el-laberinto-lista-precios.csv"'
+    # UTF-8 BOM and semicolon delimiters work with common Argentine Excel settings.
+    response.write("\ufeff")
+    writer = csv.writer(response, delimiter=";")
+    writer.writerow([
+        "ID variante", "Producto", "Categoría", "Variante", "Medida (cm)", "Terminación",
+        "Precio público (ARS)", "Precio mayorista (ARS)", "Variante activa", "Visible en catálogo",
+        "Material", "Colecciones activas",
+    ])
+    visible_ids = set(visible_products().values_list("pk", flat=True))
+    variants = Variant.objects.select_related("product", "product__category").prefetch_related(
+        "product__collections"
+    ).order_by("product__position", "product__name", "position", "pk")
+    for variant in variants.iterator(chunk_size=200):
+        product = variant.product
+        writer.writerow([
+            variant.pk, spreadsheet_text(product.name), spreadsheet_text(product.category.name),
+            spreadsheet_text(variant.display_label), str(variant.size_cm).replace(".", ",") if variant.size_cm is not None else "",
+            variant.get_finish_display(), variant.retail_price, variant.wholesale_price if variant.wholesale_price is not None else "",
+            "Sí" if variant.is_active else "No", "Sí" if variant.is_active and product.pk in visible_ids else "No",
+            spreadsheet_text(product.material),
+            spreadsheet_text(" · ".join(c.name for c in product.collections.all() if c.is_active)),
+        ])
+    return response

@@ -63,6 +63,14 @@ class SeoTests(TestCase):
         self.assertNotIn("aggregateRating", scripts[0])
         self.assertIn("no-store", response["Cache-Control"])
 
+    def test_developer_credit_is_visible_on_home_and_product_without_javascript(self):
+        for url in (reverse("home"), self.detail_url()):
+            page = self.client.get(url)
+            self.assertContains(page, "¿Querés una web así para tu negocio?")
+            self.assertContains(page, "Conocé MasseDev")
+            self.assertContains(page, 'href="https://massedev-ar.github.io/?utm_source=el_laberinto&amp;utm_medium=referral&amp;utm_campaign=portfolio"')
+            self.assertContains(page, 'class="container developer-credit"', count=1)
+
     def test_visibility_consistent_across_public_surfaces(self):
         url = self.detail_url()
         for model, obj, field in [(Product, self.product, "is_published"), (Category, self.category, "is_active"),

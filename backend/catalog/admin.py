@@ -8,7 +8,7 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 
 from .admin_prices import bulk_prices_view
-from .admin_readiness import readiness_view
+from .admin_readiness import readiness_view, price_list_csv
 from .metrics import statistics_view
 from .forms import ProductImageForm, ProductImageFormSet, SitePhotoForm, VariantForm
 from .models import Category, Collection, Product, ProductImage, SitePhoto, Variant, SiteContent, Notice
@@ -96,12 +96,16 @@ class ProductAdmin(admin.ModelAdmin):
     def get_urls(self):
         return [
             path("precios/", self.admin_site.admin_view(self.bulk_prices), name="catalog_product_bulk_prices"),
+            path("revisar/exportar/", self.admin_site.admin_view(self.export_price_list), name="catalog_product_price_list"),
             path("revisar/", self.admin_site.admin_view(self.readiness), name="catalog_product_readiness"),
             path("estadisticas/", self.admin_site.admin_view(self.statistics), name="catalog_product_statistics"),
         ] + super().get_urls()
 
     def bulk_prices(self, request):
         return bulk_prices_view(self, request)
+
+    def export_price_list(self, request):
+        return price_list_csv(self, request)
 
     def readiness(self, request):
         return readiness_view(self, request)
