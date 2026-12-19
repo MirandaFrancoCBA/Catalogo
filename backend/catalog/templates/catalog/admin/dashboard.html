@@ -15,7 +15,7 @@
       {% if perms.catalog.view_product or perms.catalog.change_product or perms.catalog.add_product %}
       <section class="dashboard-card" data-dashboard-card="products">
         <h2>Productos</h2><p>Modelos, fotos, medidas, precios y visibilidad.</p>
-        <div class="card-actions">{% if perms.catalog.view_product or perms.catalog.change_product %}<a class="panel-primary" href="{% url 'admin:catalog_product_changelist' %}">Ver productos</a>{% endif %}{% if perms.catalog.add_product %}<a class="panel-link" href="{% url 'admin:catalog_product_add' %}">Agregar producto</a>{% endif %}</div>
+        <div class="card-actions">{% if perms.catalog.view_product or perms.catalog.change_product %}<a class="panel-primary" href="{% url 'admin:catalog_product_changelist' %}">Ver productos</a>{% if perms.catalog.view_variant or perms.catalog.change_variant %}<a class="panel-link" href="{% url 'admin:catalog_product_readiness' %}">Revisar catálogo</a>{% endif %}{% endif %}{% if perms.catalog.add_product %}<a class="panel-link" href="{% url 'admin:catalog_product_add' %}">Agregar producto</a>{% endif %}</div>
       </section>
       {% endif %}
       {% if perms.catalog.view_dailyproductmetric and perms.catalog.view_dailyquotemetric %}

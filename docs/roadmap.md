@@ -7,7 +7,7 @@ Incrementar consultas calificadas y ventas minoristas y mayoristas, evitando res
 ## Restricciones confirmadas
 
 - No habrá cobro online automático.
-- Formas de pago: efectivo o transferencia bancaria, coordinadas con el negocio.
+- Formas de pago: efectivo, transferencia bancaria o combinación de ambas, coordinadas con el negocio.
 - No hay servicio de flete. Las compras se retiran en el local.
 - Toda consulta requiere confirmación de disponibilidad y precio final.
 - No inventar precios, tamaños, stock ni condiciones mayoristas.
@@ -29,18 +29,24 @@ Incrementar consultas calificadas y ventas minoristas y mayoristas, evitando res
 - El importe se calcula desde los datos del catálogo vigente.
 - La consulta contiene los productos, variantes, cantidades, total estimado, retiro en local, medio de pago y aclaraciones.
 - La web deriva a WhatsApp y no afirma haber cobrado ni completado una venta.
-- Los medios válidos son únicamente efectivo o transferencia bancaria.
+- Los medios válidos son únicamente efectivo y transferencia bancaria; se pueden combinar sin procesar ningún cobro en la web.
 - El catálogo y la consulta que ya funciona siguen disponibles sin backend de pagos.
 
 ## Decisiones pendientes
 
-- Condición mínima para el precio mayorista y si se muestra públicamente o se aplica a partir de un umbral.
+- Definir si el precio mayorista requiere un mínimo de unidades o importe. Los precios mayoristas cargados ya se muestran públicamente; cualquier condición debe confirmarse con el negocio.
 - Lista actualizada de precios minoristas y mayoristas, dimensiones y colecciones; nuevas fotografías de producto.
-- Si se administrará stock exacto o solo disponibilidad a confirmar.
+- La disponibilidad continúa a confirmar; evaluar stock exacto solo si el negocio necesita mantenerlo al día.
 - Revisar los permisos de editores según las necesidades del negocio.
 
 **Arquitectura vigente:** Django en Render y PostgreSQL en Neon, con panel administrativo y catálogo público conectado a la base de datos. Se mantienen ambos servicios con sus planes actuales; GitHub Pages conserva el catálogo estático como respaldo histórico.
 
+
+## Revisión de la primera entrega
+
+La gestión de precios, fotos, medidas, colecciones y contenido ya existe en el panel. La opción **Revisar catálogo** permite detectar variantes sin precio mayorista y sin medida numérica, revisar fotos y colecciones, y acceder a la edición. No cambia datos ni supone que los importes cargados sean correctos. La prioridad comercial es verificar los precios reales, completar dimensiones aplicables y reemplazar fotos de baja calidad antes de promocionar el catálogo.
+
+Las consultas por WhatsApp permiten aclarar el medio de pago, incluido efectivo combinado con transferencia. El negocio confirma disponibilidad, precio y retiro. El seguimiento de interés por producto y consultas es orientativo: no registra ventas ni sustituye el seguimiento comercial.
 
 ## Catálogo administrable
 

@@ -138,7 +138,7 @@ async function run() {
       await page.locator("#modal-ir-carrito").click();
       assert.equal(await page.locator("#carrito-items .carrito-item").count(), 2);
       await page.locator("#nombre").fill("Prueba automatizada");
-      await page.locator("#metodo-pago").selectOption("Transferencia bancaria");
+      await page.locator("#metodo-pago").selectOption("Efectivo y transferencia bancaria");
       await page.locator("#nota").fill("Validación local");
       assert.ok(await page.locator("#btn-cotizar").evaluate(el => {
         const rect=el.getBoundingClientRect();return rect.bottom <= innerHeight && rect.top >= 0;
@@ -164,7 +164,7 @@ async function run() {
       const msg = new URL(await page.evaluate(() => window.__quoteUrl)).searchParams.get("text");
       assert.match(msg, /15 cm · Pintado x1/);
       assert.match(msg, /15 cm · Crudo x1/);
-      assert.match(msg, /Pago: Transferencia bancaria/);
+      assert.match(msg, /Pago: Efectivo y transferencia bancaria/);
       assert.match(msg, /retiro en el local/i);
       assert.equal(msg, preview, "preview, copied text and WhatsApp draft match");
       await page.keyboard.press("Escape");
