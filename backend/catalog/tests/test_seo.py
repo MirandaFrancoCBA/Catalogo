@@ -120,9 +120,11 @@ class SeoTests(TestCase):
     def test_robots_references_sitemap_and_does_not_block_public_assets(self):
         response = self.client.get(reverse("robots"))
         self.assertContains(response, "Sitemap: http://testserver/sitemap.xml")
-        self.assertContains(response, "Disallow: /admin/")
+        for path in ("/admin/", "/admin-fotos/", "/admin-fotos-del-sitio/", "/admin-fotos-colecciones/"):
+            self.assertContains(response, f"Disallow: {path}")
         self.assertNotContains(response, "Disallow: /productos/")
         self.assertNotContains(response, "Disallow: /fotos/")
+        self.assertNotContains(response, "Disallow: /fotos-colecciones/")
         self.assertNotContains(response, "Disallow: /api/")
         self.assertEqual(self.client.head(reverse("sitemap")).status_code, 200)
 

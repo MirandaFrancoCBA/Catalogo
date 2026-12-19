@@ -99,6 +99,6 @@ def robots(request):
     # Public assets must be crawlable for search engines to render the catalog.
     # Administration and API endpoints are not landing pages.
     text = ("User-agent: *\nDisallow: /admin/\nDisallow: /admin-fotos/\n"
-            "Disallow: /admin-fotos-del-sitio/\nDisallow: /healthz/\n"
+            "Disallow: /admin-fotos-del-sitio/\nDisallow: /admin-fotos-colecciones/\nDisallow: /healthz/\n"
             f"Sitemap: {request.build_absolute_uri(reverse('sitemap'))}\n")
     return HttpResponse(text, content_type="text/plain; charset=utf-8")
