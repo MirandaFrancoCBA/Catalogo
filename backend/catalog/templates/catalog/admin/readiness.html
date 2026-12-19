@@ -1,0 +1,36 @@
+{% extends "admin/base_site.html" %}
+{% block nav-sidebar %}{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Inicio</a> › Revisar catálogo</div>{% endblock %}
+{% block content %}
+<div id="content-main" class="catalog-dashboard">
+  <div class="panel-intro"><p>Revisá qué información falta completar antes de promocionar el catálogo. Los conteos se actualizan al guardar cada producto; no certifican que los datos o las fotos sean correctos.</p></div>
+  <div class="statistics-grid">
+    <section class="statistics-card"><h2>Productos visibles en la web</h2><strong id="readiness-published">{{ published_count }}</strong><span>{{ public_variants }} variantes activas</span></section>
+    <section class="statistics-card"><h2>Variantes públicas sin precio mayorista</h2><strong id="readiness-wholesale">{{ pending_wholesale }}</strong><span>De {{ public_variants }} variantes. Los importes vacíos quedan a consultar.</span></section>
+  </div>
+  <p class="statistics-note">Una variante con nombre (por ejemplo, «Chico») puede no tener una medida numérica. Revisá si corresponde completarla. Las colecciones y el material son opcionales.</p>
+  <div class="dashboard-grid">
+    {% for row in rows %}
+    <section class="dashboard-card" data-readiness-product="{{ row.pk }}">
+      <h2>{{ row.name }}</h2>
+      <p>{{ row.category.name }} · {% if row.visible %}Visible en la web{% else %}No visible en la web{% endif %}</p>
+      <ul>
+        <li>{{ row.active_count }} variante{{ row.active_count|pluralize }}</li>
+        <li>{{ row.missing_wholesale }} sin precio mayorista</li>
+        <li>{{ row.missing_size }} sin medida numérica</li>
+        <li>{{ row.photo_count }} foto{{ row.photo_count|pluralize }} activa{{ row.photo_count|pluralize }}</li>
+        <li>{{ row.collection_count }} colecciones activas</li>
+        {% if not row.material %}<li>Material sin cargar</li>{% endif %}
+      </ul>
+      <div class="card-actions">
+        {% if can_edit_product and can_edit_variants %}<a class="panel-primary" href="{% url 'admin:catalog_product_change' row.pk %}#variants-group">Editar precios y medidas</a>{% endif %}
+        {% if can_edit_product and can_edit_photos %}<a class="panel-link" href="{% url 'admin:catalog_product_change' row.pk %}#images-group">Cambiar fotos</a>{% endif %}
+        <a class="panel-link" href="{% url 'admin:catalog_product_change' row.pk %}">Ver producto</a>
+      </div>
+    </section>
+    {% empty %}
+      <p>Todavía no hay productos cargados.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

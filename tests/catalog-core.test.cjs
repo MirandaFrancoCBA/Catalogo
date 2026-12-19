@@ -95,6 +95,7 @@ test("WhatsApp quote contains actual selected variant, pickup and allowed paymen
   assert.match(message, /Azul & verde/);
   assert.match(message, /confirmar disponibilidad y precio final/);
   assert.match(core.quoteMessage(cart, { payment: "Efectivo" }), /Pago: Efectivo/);
+  assert.match(core.quoteMessage(cart, { payment: "Efectivo y transferencia bancaria" }), /Pago: Efectivo y transferencia bancaria/);
   assert.match(core.quoteMessage(cart), /efectivo o transferencia/);
   assert.throws(() => core.quoteUrl([], {}), /vacío/);
   assert.throws(() => core.quoteUrl(cart, { payment: "Tarjeta" }), /inválido/);
@@ -105,6 +106,7 @@ test("HTML uses quote form and has no payment gateway or shipping controls", () 
   assert.match(html, /id="quote-form"/);
   assert.match(html, /value="Efectivo"/);
   assert.match(html, /value="Transferencia bancaria"/);
+  assert.match(html, /value="Efectivo y transferencia bancaria"/);
   assert.match(html, /no realizamos envíos/);
   assert.doesNotMatch(html, /id="(?:provincia|ciudad|cp|direccion)"|crear-pago|mercadopago|gracias\.html|error\.html/i);
   assert.ok(html.search(/src="catalog-core\.js(?:\?[^"]*)?"/) >= 0);

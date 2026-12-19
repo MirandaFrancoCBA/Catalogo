@@ -6,7 +6,7 @@
   if (typeof module === "object" && module.exports) module.exports = core;
   else root.CatalogCore = core;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  const PAYMENT_METHODS = Object.freeze(["A coordinar", "Efectivo", "Transferencia bancaria"]);
+  const PAYMENT_METHODS = Object.freeze(["A coordinar", "Efectivo", "Transferencia bancaria", "Efectivo y transferencia bancaria"]);
   const MAX_QUANTITY = 999;
 
   function normalize(value) {

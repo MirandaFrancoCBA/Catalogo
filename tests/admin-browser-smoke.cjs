@@ -22,6 +22,13 @@ async function verify() {
       await page.locator("#login-form input[type='submit']").click();
       await page.locator(".dashboard-card").first().waitFor();
       assert.equal(await page.locator(".dashboard-card").count(),8);
+      await page.getByRole("link",{name:"Revisar catálogo",exact:true}).click();
+      await page.locator("#readiness-published").waitFor({state:"visible"});
+      assert.equal(await page.locator("#readiness-published").innerText(), "12");
+      assert.ok(await page.locator("#readiness-wholesale").isVisible());
+      assert.ok(await page.locator('[href$="#variants-group"]').first().isVisible());
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),true,"readiness overflow");
+      await page.goto(base + "/admin/");
       await page.getByRole("link",{name:"Ver estadísticas",exact:true}).click();
       await page.locator("#stats-opens").waitFor({state:"visible"});
       assert.ok(await page.locator("#stats-quotes").isVisible());
