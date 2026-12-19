@@ -21,7 +21,15 @@ async function verify() {
       await page.locator("#id_password").fill(password);
       await page.locator("#login-form input[type='submit']").click();
       await page.locator(".dashboard-card").first().waitFor();
-      assert.equal(await page.locator(".dashboard-card").count(),7);
+      assert.equal(await page.locator(".dashboard-card").count(),8);
+      await page.getByRole("link",{name:"Ver estadísticas",exact:true}).click();
+      await page.locator("#stats-opens").waitFor({state:"visible"});
+      assert.ok(await page.locator("#stats-quotes").isVisible());
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "statistics overflow");
+      await page.locator("#statistics-days").selectOption("7");
+      await page.getByRole("button",{name:"Ver período",exact:true}).click();
+      assert.equal(await page.locator("#statistics-days").inputValue(), "7");
+      await page.goto(base + "/admin/");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),true,"dashboard overflow");
       await page.getByRole("link",{name:"Ver galería",exact:true}).click();
       await page.locator(".site-photo-card").first().waitFor();

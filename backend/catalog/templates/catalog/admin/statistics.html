@@ -1,0 +1,43 @@
+{% extends "admin/base_site.html" %}
+{% load l10n %}
+{% block nav-sidebar %}{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Inicio</a> › Estadísticas</div>{% endblock %}
+{% block content %}
+<div id="content-main" class="catalog-dashboard statistics-page">
+  <div class="panel-intro"><p>Conocé qué productos despiertan interés. Se cuentan aperturas de fichas e intentos de consulta, no personas únicas ni ventas confirmadas.</p></div>
+  <form method="get" class="statistics-period">
+    <label for="statistics-days">Período</label>
+    <select id="statistics-days" name="dias">
+      <option value="7" {% if days == 7 %}selected{% endif %}>Últimos 7 días</option>
+      <option value="30" {% if days == 30 %}selected{% endif %}>Últimos 30 días</option>
+      <option value="90" {% if days == 90 %}selected{% endif %}>Últimos 90 días</option>
+    </select>
+    <button type="submit" class="button">Ver período</button>
+    <span>{{ start|date:"d/m/Y" }} – {{ today|date:"d/m/Y" }}</span>
+  </form>
+  <div class="statistics-grid">
+    <section class="statistics-card"><h2>Aperturas de productos</h2><strong id="stats-opens">{{ total_opens|localize }}</strong></section>
+    <section class="statistics-card"><h2>Intentos de consulta</h2><strong id="stats-quotes">{{ total_quotes|localize }}</strong><span>WhatsApp · sin confirmar envío</span></section>
+  </div>
+  <dl class="statistics-breakdown">
+    <div><dt>Minorista</dt><dd id="stats-retail">{{ counts.retail|localize }}</dd></div>
+    <div><dt>Mayorista</dt><dd id="stats-wholesale">{{ counts.wholesale|localize }}</dd></div>
+    <div><dt>Desde una ficha</dt><dd id="stats-direct">{{ counts.direct|localize }}</dd></div>
+  </dl>
+  <section class="statistics-products">
+    <h2>Interés por producto</h2>
+    {% if rows %}
+    <table class="statistics-table">
+      <thead><tr><th scope="col">Producto</th><th scope="col">Aperturas</th><th scope="col">Consultas que lo incluyen</th></tr></thead>
+      <tbody>{% for row in rows %}<tr>
+        <th scope="row">{{ row.product__name }}<small>{{ row.product__category__name }}</small></th>
+        <td>{{ row.opens_total|localize }}</td><td>{{ row.mentions_total|localize }}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
+    {% else %}
+      <p class="statistics-empty">Todavía no hay interacciones registradas en este período. Los datos se acumulan desde la activación de las estadísticas.</p>
+    {% endif %}
+  </section>
+  <p class="statistics-note">Una consulta puede incluir varios productos. Las cifras son orientativas: no se cuentan administradores autenticados ni navegadores que bloqueen la medición. No se guarda el texto de la consulta ni información personal en estas estadísticas.</p>
+</div>
+{% endblock %}

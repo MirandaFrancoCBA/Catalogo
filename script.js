@@ -284,6 +284,8 @@ function submitQuote(event) {
     const url = core.quoteUrl(cart, quoteDetails(), document.querySelector('meta[name="site-whatsapp"]')?.content);
     // No message is sent automatically; WhatsApp opens with the editable draft.
     window.open(url, "_blank", "noopener,noreferrer");
+    window.CatalogMetrics?.track(catalogMode === "wholesale" ? "quote_wholesale" : "quote_retail",
+                                 cart.map(item => item.id));
     showToast("Revisá y enviá tu consulta en WhatsApp");
   } catch {
     byId("quote-preview").open = true;
@@ -474,6 +476,7 @@ function updateImage() {
 function openProduct(product, initialImage = 0, filters = null, trigger = null) {
   previousFocus = trigger || document.activeElement;
   activeProduct = product;
+  window.CatalogMetrics?.track("view", [product.id]);
   imageIndex = initialImage;
   byId("modal-nombre").textContent = product.nombre;
   byId("modal-descripcion").textContent = product.descripcion || "";

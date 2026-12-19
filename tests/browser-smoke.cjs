@@ -31,7 +31,15 @@ async function run() {
       const page = await browser.newPage({viewport, deviceScaleFactor: viewport.width <= 720 ? 2 : 1});
       const errors = [];
       const requests = [];
-      page.on("request", request => requests.push(request.url()));
+      const metricEvents = [];
+      page.on("request", request => {
+        requests.push(request.url());
+        if (request.url().endsWith("/api/estadisticas/evento/") && request.method() === "POST") metricEvents.push(request.postDataJSON());
+      });
+      const eventResponse = event => page.waitForResponse(response =>
+        response.url().endsWith("/api/estadisticas/evento/") && response.request().method() === "POST" &&
+        response.request().postDataJSON().event === event
+      );
       page.on("pageerror", error => errors.push(error.message));
       await page.route("**/*", route => route.request().url().startsWith(base) ? route.continue() : route.abort());
       // Never submit a real WhatsApp message from a test.
@@ -89,7 +97,13 @@ async function run() {
       await page.locator("#filtro-estado").selectOption("Pintado");
       await page.locator("#advanced-filters summary").click();
       assert.ok(await page.locator('[data-filter="filtro-estado"]').isVisible(), "hidden advanced filters remain visible as chips");
+      const openedMetric = externalBase ? eventResponse("view") : null;
       await page.getByRole("button", {name:"Ver medidas y precios"}).click();
+      if (openedMetric) {
+        const response = await openedMetric;
+        assert.equal(response.status(),204);
+        assert.deepEqual(response.request().postDataJSON(), {event:"view",product_ids:[2]});
+      }
       assert.equal(await page.locator("#main-content").evaluate(el=>el.inert), true);
       assert.ok(await page.locator("#modal-filter").isVisible());
       assert.equal(await page.getByRole("button", {name:"Agregar 15 cm · Crudo",exact:true}).count(), 0);
@@ -140,7 +154,13 @@ async function run() {
       await page.locator("#copy-quote").click();
       await page.waitForFunction(() => document.activeElement?.id === "quote-message");
       assert.equal(await page.locator("#quote-message").evaluate(el => el.selectionEnd-el.selectionStart),preview.length);
+      const quoteMetric = externalBase ? eventResponse("quote_retail") : null;
       await page.locator("#btn-cotizar").click();
+      if (quoteMetric) {
+        const response = await quoteMetric;
+        assert.equal(response.status(),204);
+        assert.deepEqual(response.request().postDataJSON(),{event:"quote_retail",product_ids:[2]});
+      }
       const msg = new URL(await page.evaluate(() => window.__quoteUrl)).searchParams.get("text");
       assert.match(msg, /15 cm · Pintado x1/);
       assert.match(msg, /15 cm · Crudo x1/);
@@ -200,7 +220,13 @@ async function run() {
       await bulkCartInput.press("Tab");
       assert.equal(await bulkCartInput.inputValue(), "25");
       assert.equal(await page.locator("#total").textContent(), "A consultar");
+      const wholesaleMetric = externalBase ? eventResponse("quote_wholesale") : null;
       await page.locator("#btn-cotizar").click();
+      if (wholesaleMetric) {
+        const response = await wholesaleMetric;
+        assert.equal(response.status(),204);
+        assert.deepEqual(response.request().postDataJSON(),{event:"quote_wholesale",product_ids:[2]});
+      }
       const wholesale = new URL(await page.evaluate(() => window.__quoteUrl)).searchParams.get("text");
       assert.match(wholesale, /consulta mayorista/);
       assert.match(wholesale, /Pintado x25/);
@@ -218,8 +244,15 @@ async function run() {
         const detail = page.locator("#catalogo article h3 a").first();
         const href = await detail.getAttribute("href");
         assert.match(href, /^\/productos\/\d+\/[a-z0-9_-]+\/$/);
+        const detailMetric = eventResponse("view");
         await detail.click();
         await page.waitForLoadState("load");
+        assert.equal((await detailMetric).status(),204);
+        // Intercept navigation; the real contact link must not open a real WhatsApp session.
+        await page.locator("[data-product-quote]").evaluate(link => link.addEventListener("click",e => e.preventDefault(),{once:true}));
+        const directMetric = eventResponse("quote_direct");
+        await page.locator("[data-product-quote]").click();
+        assert.equal((await directMetric).status(),204);
         assert.ok(await page.locator(".detail-heading h1").isVisible());
         assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), base + href);
         assert.ok(await page.locator(".detail-prices tbody tr").count() > 0);
@@ -276,6 +309,10 @@ async function run() {
         assert.equal(await page.locator("#catalogo article").count(), 1);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
       }
+      if (!externalBase) assert.equal(metricEvents.length,0,"GitHub Pages fallback does not send analytics");
+      assert.ok(metricEvents.every(payload => Object.keys(payload).length === 2 &&
+        Array.isArray(payload.product_ids) && payload.product_ids.every(Number.isSafeInteger)),
+        "analytics payload contains event and product IDs only");
       assert.deepEqual(errors, []);
       await page.close();
       console.log(`Browser smoke passed: ${viewport.width}×${viewport.height}`);

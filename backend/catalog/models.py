@@ -201,7 +201,7 @@ class SiteContent(models.Model):
         validators=[RegexValidator(r"^[1-9][0-9]{7,14}\Z", "Ingresá entre 8 y 15 dígitos con código de país, sin +, espacios ni guiones.")])
     email = models.EmailField("correo de contacto", default="laberintobialet@gmail.com")
     maps_url = models.URLField("enlace de Google Maps", max_length=500, default="https://maps.app.goo.gl/BGNhnpkbM5bbHUBv5")
-    instagram_url = models.URLField("enlace de Instagram", max_length=500, default="https://www.instagram.com/laberintobialet/")
+    instagram_url = models.URLField("enlace de Instagram", max_length=500, default="https://www.instagram.com/el.laberinto.bialet/")
     facebook_url = models.URLField("enlace de Facebook", max_length=500, default="https://www.facebook.com/alfareriaellaberinto")
     updated_at = models.DateTimeField("última modificación", auto_now=True)
 
@@ -256,3 +256,31 @@ class Notice(models.Model):
         super().clean()
         if self.start_date and self.end_date and self.end_date < self.start_date:
             raise ValidationError({"end_date": "La fecha final no puede ser anterior al inicio."})
+
+class DailyProductMetric(models.Model):
+    """Anonymous aggregates: no user, session, IP, URL or message fields."""
+    day = models.DateField()
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="daily_metrics")
+    opens = models.PositiveBigIntegerField(default=0)
+    quote_mentions = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        default_permissions = ("view",)
+        verbose_name = "estadística diaria de producto"
+        verbose_name_plural = "estadísticas diarias de productos"
+        constraints = [
+            models.UniqueConstraint(fields=("day", "product"), name="one_product_metric_per_day")
+        ]
+
+
+class DailyQuoteMetric(models.Model):
+    """One row per local calendar day, regardless of catalog size."""
+    day = models.DateField(primary_key=True)
+    retail = models.PositiveBigIntegerField(default=0)
+    wholesale = models.PositiveBigIntegerField(default=0)
+    direct = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        default_permissions = ("view",)
+        verbose_name = "estadística diaria de consultas"
+        verbose_name_plural = "estadísticas diarias de consultas"

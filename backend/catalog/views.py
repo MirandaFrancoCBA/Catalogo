@@ -4,6 +4,7 @@ import re
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
+from django.middleware.csrf import get_token
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.html import format_html, json_script
@@ -89,7 +90,7 @@ def admin_photo(request, pk):
     return photo_response(image)
 
 REPOSITORY = Path(settings.BASE_DIR).parent
-FRONTEND_ASSETS = {"style.css", "responsive.css", "script.js", "catalog-core.js"}
+FRONTEND_ASSETS = {"style.css", "responsive.css", "script.js", "catalog-core.js", "catalog-metrics.js"}
 
 
 @require_safe
@@ -99,6 +100,10 @@ def public_home(request):
     # Only the Django version activates the database-backed catalog.
     html = (REPOSITORY / "index.html").read_text(encoding="utf-8")
     html = html.replace('<head>', '<head>\n  <meta name="catalog-api" content="/api/catalogo/">', 1)
+    # Use Django's ordinary CSRF protection, not a visitor/tracking identifier.
+    metrics_meta = format_html('<meta name="catalog-events" content="{}">\n  <meta name="catalog-csrf-token" content="{}">',
+                               reverse("catalog-event"), get_token(request))
+    html = html.replace("</head>", "  " + str(metrics_meta) + "\n</head>", 1)
     verification = settings.GOOGLE_SITE_VERIFICATION
     # Accept only the public token, not HTML or credentials. Invalid input must
     # not interfere with the public shop or add an arbitrary tag.
