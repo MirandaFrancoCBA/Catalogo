@@ -39,7 +39,7 @@ Incrementar consultas calificadas y ventas minoristas y mayoristas, evitando res
 ## Decisiones pendientes
 - Lista actualizada de precios minoristas y mayoristas, dimensiones y colecciones; nuevas fotografías de producto.
 - La disponibilidad continúa a confirmar; evaluar stock exacto solo si el negocio necesita mantenerlo al día.
-- Revisar los permisos de editores según las necesidades del negocio.
+- El rol Editor del catálogo mantiene los permisos de gestión de productos, contenido y fotos; estadísticas de solo lectura. Asignar cuentas de editores individuales solo cuando se necesiten.
 
 **Arquitectura vigente:** Django en Render y PostgreSQL en Neon, con panel administrativo y catálogo público conectado a la base de datos. Se mantienen ambos servicios con sus planes actuales; GitHub Pages conserva el catálogo estático como respaldo histórico.
 
@@ -75,7 +75,11 @@ La versión Django permite administrar cada producto, sus variantes y fotos, ade
 - [x] SEO técnico: metadatos, sitemap dinámico y robots; Search Console verificado y sitemap enviado por el propietario.
 - [x] Base de seguridad: secreto y base de datos obligatorios en producción, HTTPS, HSTS, cookies seguras, protección CSRF, validación de imágenes y permisos de administración. Política de contenido restrictiva en portada y fichas y permisos del navegador limitados (sin cámara, micrófono ni geolocalización). El administrador conserva su protección Django; la política de contenido pública no se impone a sus widgets. La revisión de despliegue de Django mantiene dos avisos de HSTS (subdominios y precarga): se conserva HTTPS obligatorio y HSTS en el host actual, sin imponer compromisos sobre subdominios ni precarga antes de tener un dominio propio.
 - [ ] Validar el comportamiento de producción tras cada despliegue y revisar los errores de aplicación.
-- [ ] Mantener dependencias actualizadas, revisar los accesos de administración y verificar periódicamente la recuperación de la base. No equivale a una auditoría externa de seguridad; la protección ante intentos repetidos de login merece evaluación específica.
+- [x] Limitar la frecuencia de envío del acceso al administrador con contadores atómicos en PostgreSQL, usando una huella derivada de la IP y no guardando credenciales. Diez envíos por origen en quince minutos, respuesta 429 con tiempo de espera y expiración automática durante la actividad de acceso. No afecta al catálogo público; la protección por origen no detiene todos los ataques distribuidos.
+- [x] Restringir permisos del rol de editores a modelos editoriales y consulta de métricas; no conceder permisos de seguridad, usuarios, grupos o inicialización.
+- [x] Crear snapshot manual de Neon y probar su recuperación aislada. Ver [procedimiento de respaldo](backup.md): precios e integridad de fotos comprobados.
+- [ ] Ejecutar el primer respaldo independiente local y practicar la recuperación del archivo exportado; mantener una rutina periódica. Se documentó un script que no guarda la contraseña.
+- [ ] Mantener dependencias actualizadas y revisar periódicamente cuentas y permisos de administración. No equivale a una auditoría externa de seguridad.
 
 ### Aceptación y contenido del negocio
 

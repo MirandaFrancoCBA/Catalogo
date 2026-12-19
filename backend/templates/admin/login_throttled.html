@@ -1,0 +1,8 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block title %}Esperá antes de volver a ingresar{% endblock %}
+{% block content %}
+  <h1>Demasiados intentos de ingreso</h1>
+  <p>Por seguridad, esperá {{ minutes }} minuto{{ minutes|pluralize }} antes de volver a intentar ingresar al administrador.</p>
+  <p><a href="{% url 'admin:login' %}">Volver al inicio de sesión</a></p>
+{% endblock %}
